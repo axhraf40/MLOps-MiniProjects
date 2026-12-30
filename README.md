@@ -2,6 +2,10 @@
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white) ![MLflow](https://img.shields.io/badge/MLflow-3.18-0194E2?logo=mlflow&logoColor=white) ![DVC](https://img.shields.io/badge/DVC-3.67-945DD6?logo=dvc&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-29.4-2496ED?logo=docker&logoColor=white) ![Kubernetes](https://img.shields.io/badge/Kubernetes-kind-326CE5?logo=kubernetes&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white) ![Django](https://img.shields.io/badge/Django-6.1-092E20?logo=django&logoColor=white) ![Prefect](https://img.shields.io/badge/Prefect-3-024DFD?logo=prefect&logoColor=white) ![Windows](https://img.shields.io/badge/Windows-11-0078D6?logo=windows&logoColor=white)
 
+<p align="center"><img src="media/apercu.gif" alt="Aperçu des 13 TP MLOps" width="100%"></p>
+
+<p align="center"><a href="media/apercu.mp4">Version vidéo (MP4)</a></p>
+
 Travaux pratiques du cours « Déploiement d'applications intelligentes » (MLOps), réalisés sous Windows 11.
 Chaque TP a son dossier complet :
 
