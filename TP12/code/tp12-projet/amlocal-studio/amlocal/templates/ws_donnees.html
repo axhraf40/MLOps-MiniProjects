@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% set page = 'donnees' %}
+{% block titre %}Données{% endblock %}
+{% block contenu %}
+<div class="fil"><a href="/">{{ ws.groupe }}</a> › <a href="/ws/{{ ws.groupe }}/{{ ws.nom }}/">{{ ws.nom }}</a> › Données</div>
+<h1>Données</h1>
+<p class="note">Une ressource de données est <b>versionnée et immuable</b> : le fichier est copié dans le stockage de l'espace de travail ; pour le modifier, on crée la version suivante. C'est l'équivalent managé de DVC (TP 4).</p>
+<details class="formulaire"><summary>+ Enregistrer un fichier</summary>
+<form class="ligne" method="post" enctype="multipart/form-data">
+<label>Nom<input name="nom" required placeholder="transactions"></label>
+<label>Version<input name="version" size="6" placeholder="auto"></label>
+<label>Fichier (uri_file)<input type="file" name="fichier" required></label>
+<label>Description<input name="description" size="30"></label>
+<button class="btn primaire">Enregistrer</button></form>
+<p class="note" style="margin-bottom:0">En ligne de commande : <code>amlocal ml data create -n transactions -v 1 --type uri_file --path data/transactions.csv</code></p></details>
+{% if donnees %}<table class="liste"><tr><th>Nom</th><th>Dernière version</th><th>Type</th><th>Référence à utiliser dans un job</th><th>Créé le</th></tr>
+{% for d in donnees %}<tr><td><a href="donnees/{{ d.nom }}"><b>{{ d.nom }}</b></a></td><td>{{ d.version }}</td><td><span class="pastille-type">{{ d.type }}</span></td><td class="mono">azureml:{{ d.nom }}:{{ d.version }}</td><td>{{ d.cree|date }}</td></tr>{% endfor %}</table>
+{% else %}<div class="vide">Aucune donnée enregistrée.</div>{% endif %}
+{% endblock %}

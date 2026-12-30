@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% set page = 'env' %}
+{% block titre %}{{ e.nom }}{% endblock %}
+{% block contenu %}
+<div class="fil"><a href="/">{{ ws.groupe }}</a> › <a href="/ws/{{ ws.groupe }}/{{ ws.nom }}/">{{ ws.nom }}</a> › <a href="../environnements">Environnements</a> › {{ e.nom }}</div>
+<h1>{{ e.nom }} <span class="pastille-type">version {{ e.version }}</span></h1>
+<div class="barre">{% for v in versions %}<a class="btn petit {{ 'primaire' if v.version == e.version }}" href="?version={{ v.version }}">v{{ v.version }}</a>{% endfor %}</div>
+<div class="grille2"><div class="boite"><dl class="props"><dt>Image de base</dt><dd class="mono">{{ e.image }}</dd>
+<dt>En exécution Docker</dt><dd>{% if e.image.startswith('mcr.microsoft.com/azureml') or not e.image %}remplacée par <code>python:X.Y-slim</code> + dépendances pip de conda.yml{% else %}utilisée telle quelle{% endif %}</dd>
+<dt>En exécution processus</dt><dd>votre Python actuel ; écarts de versions signalés dans le journal du job</dd>
+<dt>Référence</dt><dd class="mono">azureml:{{ e.nom }}:{{ e.version }}</dd><dt>Créé le</dt><dd>{{ e.cree|date }}</dd></dl></div>
+<div class="boite"><h3 style="margin-top:0">conda.yml</h3><pre class="bloc">{{ e.conda or '(aucun)' }}</pre></div></div>
+{% endblock %}

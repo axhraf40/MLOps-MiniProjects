@@ -1,0 +1,82 @@
+{% extends 'base.html' %}{% set page = 'endpoints' %}
+{% block titre %}{{ e.nom }}{% endblock %}
+{% block contenu %}
+{% set couleurs = ['#2f6fde', '#22a861', '#c9821b', '#6b3fa0'] %}
+<div class="fil"><a href="/">{{ ws.groupe }}</a> › <a href="/ws/{{ ws.groupe }}/{{ ws.nom }}/">{{ ws.nom }}</a> › <a href="../endpoints">Points de terminaison</a> › {{ e.nom }}</div>
+<div class="barre"><h1 style="margin:0;flex:1">{{ e.nom }} <span class="statut {{ e.etat }}">{{ e.etat }}</span></h1>
+<form method="post" action="{{ e.nom }}/supprimer" onsubmit="return confirm('Supprimer {{ e.nom }} et tous ses déploiements ?')"><button class="btn danger">Supprimer le point de terminaison</button></form></div>
+<div class="onglets">{% for k, l in [('details','Détails'),('tester','Tester'),('consommer','Consommer'),('journaux','Journaux'),('surveillance','Surveillance')] %}<a href="?onglet={{ k }}" class="{{ 'actif' if onglet==k }}">{{ l }}</a>{% endfor %}</div>
+
+{% if onglet == 'details' %}
+<div class="grille2">
+<div class="boite"><h3 style="margin-top:0">Propriétés</h3><dl class="props">
+<dt>Adresse d'appel (scoring URI)</dt><dd class="mono">{{ vue.scoring_uri }}</dd>
+<dt>Authentification</dt><dd>{{ e.auth }} (en-tête <code>Authorization: Bearer CLE</code>)</dd>
+<dt>Créé le</dt><dd>{{ e.cree|date }}</dd></dl></div>
+<div class="boite"><h3 style="margin-top:0">Répartition du trafic</h3>
+{% if deps %}<div class="trafic" style="height:14px">{% for k, v in trafic.items() if v > 0 %}<span style="width:{{ v }}%;background:{{ couleurs[loop.index0 % 4] }}" title="{{ k }}"></span>{% endfor %}</div>
+<form class="ligne" method="post" action="{{ e.nom }}/trafic" style="margin-top:10px">
+{% for d in deps %}<label>{{ d.nom }} (%)<input type="number" name="trafic_{{ d.nom }}" value="{{ trafic.get(d.nom, 0) }}" min="0" max="100" style="width:80px"></label>{% endfor %}
+<button class="btn primaire">Appliquer</button></form>
+<p class="note">Changer la répartition ne redéploie rien : c'est ce qui rend le retour arrière immédiat. La somme doit faire 100.</p>
+{% else %}<div class="note">Aucun déploiement.</div>{% endif %}</div></div>
+<h2>Déploiements</h2>
+{% if deps %}<table class="liste"><tr><th>Nom</th><th>État</th><th>Modèle</th><th>Instances</th><th>Exécution</th><th class="chiffre">Coût simulé / h</th><th>Trafic</th><th></th></tr>
+{% for d in deps %}<tr><td><b>{{ d.nom }}</b></td><td><span class="statut {{ d.etat }}">{{ d.etat }}</span>{% if d.erreur %}<div class="rouge note" style="white-space:pre-wrap;max-width:420px">{{ d.erreur[:600] }}</div>{% endif %}</td>
+<td class="mono"><a href="../modeles/{{ d.modele.split(':')[1] }}?version={{ d.modele.split(':')[2] }}">{{ d.modele }}</a></td><td>{{ d.instances }} × {{ d.taille }}</td><td><span class="pastille-type">{{ d.execution }}</span></td>
+<td class="chiffre">{{ (d.instances * prix_par.get(d.taille, 0.272))|usd }}{% if d.etat == 'Failed' %}<div class="note">arrêté</div>{% endif %}</td>
+<td>{{ trafic.get(d.nom, 0) }} %</td>
+<td style="text-align:right"><form method="post" action="{{ e.nom }}/supprimer-deploiement" onsubmit="return confirm('Supprimer le déploiement {{ d.nom }} ?')"><input type="hidden" name="deploiement" value="{{ d.nom }}"><button class="btn danger petit">Supprimer</button></form></td></tr>{% endfor %}</table>
+{% else %}<div class="vide">Aucun déploiement : ajoutez-en un ci-dessous ou <code>amlocal ml online-deployment create -f deploy-bleu.yml --all-traffic</code></div>{% endif %}
+<details class="formulaire" style="margin-top:14px"><summary>+ Nouveau déploiement</summary>
+{% if modeles %}<form class="ligne" method="post" action="{{ e.nom }}/deployer">
+<label>Nom<input name="nom" required placeholder="bleu" size="10"></label>
+<label>Modèle<select name="modele">{% for m in modeles %}{% for v in range(m.version|int, 0, -1) %}<option value="azureml:{{ m.name }}:{{ v }}">{{ m.name }}:{{ v }}</option>{% endfor %}{% endfor %}</select></label>
+<label>Taille<select name="taille">{% for t, p in tailles %}<option value="{{ t }}" {{ 'selected' if t=='Standard_DS3_v2' }}>{{ t }} — {{ p|usd }}/h</option>{% endfor %}</select></label>
+<label>Instances<input name="instances" type="number" value="1" min="1" max="4" style="width:70px"></label>
+<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" name="tout" value="1" {{ 'checked' if not deps }}> 100 % du trafic</label>
+<button class="btn primaire">Déployer</button></form>
+{% else %}<div class="note">Enregistrez d'abord un modèle au registre.</div>{% endif %}</details>
+
+{% elif onglet == 'tester' %}
+<div class="grille2"><div class="boite"><h3 style="margin-top:0">Requête (JSON)</h3>
+<form method="post" action="{{ e.nom }}/tester"><textarea name="requete" rows="12" style="width:100%">{{ requete }}</textarea>
+<div class="barre" style="margin-top:8px"><label>Déploiement<select name="deploiement"><option value="">selon la répartition du trafic</option>{% for d in deps %}<option>{{ d.nom }}</option>{% endfor %}</select></label>
+<button class="btn primaire" style="align-self:flex-end">Tester</button></div></form>
+{% if exemple %}<p class="note">Pré-rempli avec l'exemple d'entrée enregistré avec le modèle.</p>{% endif %}</div>
+<div class="boite"><h3 style="margin-top:0">Réponse</h3><pre class="journal" style="min-height:120px">{{ resultat or 'Cliquez sur « Tester ».' }}</pre></div></div>
+
+{% elif onglet == 'consommer' %}
+<div class="boite"><h3 style="margin-top:0">Adresse et clés</h3><dl class="props">
+<dt>Adresse d'appel</dt><dd class="mono">{{ vue.scoring_uri }}</dd>
+<dt>Clé primaire</dt><dd><span class="cle" id="c1" data-v="{{ e.cle1 }}">••••••••••••</span> <button class="btn petit" onclick="let s=document.getElementById('c1');s.textContent=s.dataset.v">Afficher</button>
+<form method="post" action="{{ e.nom }}/cle" style="display:inline"><input type="hidden" name="type" value="primary"><input type="hidden" name="onglet" value="consommer"><button class="btn petit">Régénérer</button></form></dd>
+<dt>Clé secondaire</dt><dd><span class="cle" id="c2" data-v="{{ e.cle2 }}">••••••••••••</span> <button class="btn petit" onclick="let s=document.getElementById('c2');s.textContent=s.dataset.v">Afficher</button>
+<form method="post" action="{{ e.nom }}/cle" style="display:inline"><input type="hidden" name="type" value="secondary"><input type="hidden" name="onglet" value="consommer"><button class="btn petit">Régénérer</button></form></dd></dl></div>
+<div class="grille2"><div class="boite"><h3 style="margin-top:0">Python (requests)</h3><pre class="bloc">import os, requests
+URI = "{{ vue.scoring_uri }}"
+CLE = os.environ["CLE_ENDPOINT"]   # jamais en dur dans le code
+corps = {"input_data": {"columns": ["montant", "anciennete", "freq_24h", "nuit"],
+                        "data": [[8500.0, 3, 9, 1]]}}
+r = requests.post(URI, json=corps, headers={"Authorization": f"Bearer {CLE}"})
+print(r.status_code, r.headers.get("azureml-model-deployment"), r.json())</pre></div>
+<div class="boite"><h3 style="margin-top:0">Terminal</h3><pre class="bloc">CLE=$(amlocal ml online-endpoint get-credentials -n {{ e.nom }} -o tsv --query primaryKey)
+URI=$(amlocal ml online-endpoint show -n {{ e.nom }} --query scoring_uri -o tsv)
+curl -X POST "$URI" -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $CLE" -d @requete.json</pre>
+<p class="note">Pour viser un déploiement précis (par exemple tester « vert » à 0 % de trafic) : en-tête <code>azureml-model-deployment: vert</code>. La réponse indique toujours le déploiement qui a répondu dans ce même en-tête.</p></div></div>
+
+{% elif onglet == 'journaux' %}
+{% for d in deps %}<h2>{{ d.nom }}</h2><div class="grille2">
+<div><div class="note">Journal de la plateforme (provisionnement, requêtes)</div><pre class="journal" style="max-height:340px">{{ journal[d.nom][0] or '—' }}</pre></div>
+<div><div class="note">Serveur d'inférence (instance 0) — <code>get-logs</code></div><pre class="journal" style="max-height:340px">{{ journal[d.nom][1] or '—' }}</pre></div></div>
+{% else %}<div class="vide">Aucun déploiement.</div>{% endfor %}
+
+{% elif onglet == 'surveillance' %}
+{% if stats %}<table class="liste"><tr><th>Déploiement</th><th class="chiffre">Requêtes</th><th class="chiffre">Latence moyenne</th><th class="chiffre">Latence p95</th><th class="chiffre">Erreurs</th><th class="chiffre">Taux d'erreur</th></tr>
+{% for d, s in stats.items() %}<tr><td><b>{{ d }}</b></td><td class="chiffre">{{ s.requetes }}</td><td class="chiffre">{{ s.latence_moy_ms if s.latence_moy_ms is not none else '—' }} ms</td><td class="chiffre">{{ s.latence_p95_ms if s.latence_p95_ms is not none else '—' }} ms</td><td class="chiffre">{{ s.erreurs }}</td><td class="chiffre">{{ '%.1f %%'|format(s.taux_erreur*100) if s.taux_erreur is not none else '—' }}</td></tr>{% endfor %}</table>
+{% for d, g in graphes.items() %}<div class="boite" style="margin-top:14px"><h3 style="margin-top:0">{{ d }} — requêtes par minute (30 dernières minutes)</h3>{{ g|safe }}</div>{% endfor %}
+<p class="note">La latence mesurée inclut le passage par la plateforme. Les erreurs comptent tous les codes HTTP ≥ 400 (clé invalide, déploiement non prêt, entrée mal formée…).</p>
+{% else %}<div class="vide">Aucune requête pour l'instant.</div>{% endif %}
+{% endif %}
+{% endblock %}

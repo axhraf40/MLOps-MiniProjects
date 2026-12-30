@@ -1,0 +1,16 @@
+﻿
+PS> amlocal ml job list -o table
+Name                    Status     Experiment             Compute              Created
+----------------------  ---------  ---------------------  -------------------  --------------------------------
+discret_oasis_ozyxt28r  Completed  tp12-detection-fraude  azureml:cluster-cpu  2026-12-24T11:36:47.434228+00:00
+
+PS> amlocal ml model create -n detection-fraude --type mlflow_model --path azureml://jobs/discret_oasis_ozyxt28r/outputs/artifacts/model -o table
+Name              Version  Type          Job
+----------------  -------  ------------  ---
+detection-fraude  1        mlflow_model
+
+PS> amlocal ml model list -o table
+Name              Version  Type          Job
+----------------  -------  ------------  ----------------------
+detection-fraude  1        mlflow_model  discret_oasis_ozyxt28r
+

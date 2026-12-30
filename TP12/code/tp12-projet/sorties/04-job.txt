@@ -1,0 +1,62 @@
+﻿
+PS> amlocal ml job create -f job.yml --stream | Select-String -NotMatch "WARNING|UserWarning|warnings.warn"
+
+RunId: discret_oasis_ozyxt28r
+Web View: http://127.0.0.1:8800/ws/rg-tp-mlops/mlw-tp/jobs/discret_oasis_ozyxt28r
+
+Streaming user_logs/std_log.txt
+===============================
+
+[11:36:47] Queued — job accepté, en attente d'un nœud de « cluster-cpu »
+[11:36:47] Starting — allocation d'un nouveau nœud Standard_DS3_v2 (≈ 8 s ici, plusieurs minutes dans le cloud)
+[11:36:55] Preparing — nœud 1 attribué ; préparation de l'environnement
+[plateforme] job discret_oasis_ozyxt28r — exécution process — calcul cluster-cpu
+
+[environnement] exécution locale (processus) : on utilise l'interpréteur C:\mlops\tp-mlops\tp12-projet\amlocal-studio\.venv\Scripts\python.exe (Python 3.13)
+
+[environnement] avertissement : l'environnement demande Python 3.11, la machine a Python 3.13
+
+[environnement] avertissement : scikit-learn==1.5.* demandé, 1.10.0 installé (on continue avec 1.10.0)
+
+[environnement] avertissement : pandas==2.2.* demandé, 3.1.2 installé (on continue avec 3.1.2)
+
+[environnement] avertissement : mlflow==3.15.0 demandé, 3.19.0 installé (on continue avec 3.19.0)
+
+[environnement] azureml-mlflow : ignoré (sert seulement à relier MLflow au cloud)
+
+[11:37:02] Running — exécution de la commande
+[plateforme] commande : C:\mlops\tp-mlops\tp12-projet\amlocal-studio\.venv\Scripts\python.exe C:\mlops\tp-mlops\tp12-projet\amlocal-studio\.venv\Lib\site-packages\amlocal\lanceur.py pipeline_azure.py 
+--data C:\Users\achra\.amlocal\workspaces\rg-tp-mlops\mlw-tp\datastore\transactions\1\transactions.csv --n_estimators 300 --max_depth 12
+
+----------------------------------------------------------------------
+
+2026/12/24 11:37:09 INFO mlflow.tracking.fluent: Autologging successfully enabled for sklearn.
+
+
+
+
+
+
+
+
+
+F1 = 0.8636
+
+🏃 View run discret_oasis_ozyxt28r at: http://127.0.0.1:5100/#/experiments/1/runs/484adbbdf4e647ba9bb3ee3575aa8438
+
+🧪 View experiment at: http://127.0.0.1:5100/#/experiments/1
+
+[11:37:45] Finalizing — envoi des sorties
+[11:37:45] Completed — terminé
+----------------------------------------------------------------------
+
+[plateforme] statut final : Completed
+
+
+Execution Summary
+=================
+RunId: discret_oasis_ozyxt28r
+Web View: http://127.0.0.1:8800/ws/rg-tp-mlops/mlw-tp/jobs/discret_oasis_ozyxt28r
+
+
+

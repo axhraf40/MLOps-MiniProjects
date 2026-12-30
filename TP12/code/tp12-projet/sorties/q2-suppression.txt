@@ -1,0 +1,8 @@
+﻿
+PS> amlocal ml compute delete -n cluster-min1 --yes
+
+PS> amlocal ml compute list -o table
+Name         Type        Size             Min  Max  Nodes  State
+-----------  ----------  ---------------  ---  ---  -----  ---------
+cluster-cpu  amlcompute  Standard_DS3_v2  0    2    0      Succeeded
+

@@ -1,0 +1,44 @@
+﻿
+PS> amlocal ml model create -n detection-fraude --type mlflow_model --path azureml://jobs/serein_atlas_999t7uod/outputs/artifacts/model -o none; amlocal ml model list -o table
+Name              Version  Type          Job
+----------------  -------  ------------  ---------------------
+detection-fraude  2        mlflow_model  serein_atlas_999t7uod
+
+PS> (Get-Content deploy-bleu.yml) -replace "name: bleu", "name: vert" -replace "detection-fraude:1", "detection-fraude:2" | Set-Content deploy-vert.yml; Get-Content deploy-vert.yml
+$schema: https://azuremlschemas.azureedge.net/latest/managedOnlineDeployment.schema.json
+name: vert
+endpoint_name: endpoint-fraude-tp
+model: azureml:detection-fraude:2
+instance_type: Standard_DS3_v2
+instance_count: 1
+
+PS> amlocal ml online-deployment create -f deploy-vert.yml --query "{nom:name, modele:model, etat:provisioning_state}"
+amlocal : Déploiement « vert » : téléchargement du modèle et démarrage des instances…
+At line:1 char:1
++ amlocal ml online-deployment create -f deploy-vert.yml --query "{nom: ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Déploiement « v... des instances…:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+{
+  "nom": "vert",
+  "modele": "azureml:detection-fraude:2",
+  "etat": "Succeeded"
+}
+
+PS> amlocal ml online-endpoint show -n endpoint-fraude-tp --query traffic
+{
+  "bleu": 100,
+  "vert": 0
+}
+
+PS> amlocal ml online-endpoint update -n endpoint-fraude-tp --traffic 'bleu=90 vert=10' --query traffic
+{
+  "bleu": 90,
+  "vert": 10
+}
+
+PS> Compter 200
+bleu   182 réponses sur 200
+vert   18 réponses sur 200
+

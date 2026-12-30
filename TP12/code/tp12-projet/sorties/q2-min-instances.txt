@@ -1,0 +1,17 @@
+﻿
+PS> amlocal ml compute create -n cluster-min1 --type AmlCompute --min-instances 1 --max-instances 2 --size Standard_DS3_v2 -o table
+Name          Type        Size             Min  Max  Nodes  State
+------------  ----------  ---------------  ---  ---  -----  ---------
+cluster-min1  amlcompute  Standard_DS3_v2  1    2    0      Succeeded
+
+PS> Start-Sleep 12; amlocal ml compute list -o table
+Name          Type        Size             Min  Max  Nodes  State
+------------  ----------  ---------------  ---  ---  -----  ---------
+cluster-cpu   amlcompute  Standard_DS3_v2  0    2    0      Succeeded
+cluster-min1  amlcompute  Standard_DS3_v2  1    2    1      Succeeded
+
+PS> amlocal costs -o table
+Credit_initial  Credit_restant  Devise        Par_heure  Par_jour_projete  Par_mois_projete  Total
+--------------  --------------  ------------  ---------  ----------------  ----------------  ------
+100.0           99.9511         USD (simulé)  0.823      19.752            600.79            0.0489
+

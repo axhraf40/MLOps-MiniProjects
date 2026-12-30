@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% set page = 'jobs' %}
+{% block titre %}Jobs{% endblock %}
+{% block contenu %}
+<div class="fil"><a href="/">{{ ws.groupe }}</a> › <a href="/ws/{{ ws.groupe }}/{{ ws.nom }}/">{{ ws.nom }}</a> › Jobs</div>
+<h1>Jobs</h1>
+<p class="note">Soumission : <code>amlocal ml job create -f job.yml --stream</code> · variante : <code>--set inputs.max_depth=8</code></p>
+{% if jobs %}<table class="liste"><tr><th>Nom</th><th>Statut</th><th>Expérience</th><th>Calcul</th><th>Exécution</th><th>Soumis le</th><th>Durée</th>{% for k in cles %}<th class="chiffre">{{ k }}</th>{% endfor %}</tr>
+{% for j in jobs %}<tr><td><a href="jobs/{{ j.nom }}"><b>{{ j.nom }}</b></a></td><td><span class="statut {{ j.statut }}">{{ j.statut }}</span></td><td>{{ j.experience }}</td><td>{{ j.calcul }}</td><td><span class="pastille-type">{{ j.execution }}</span></td><td>{{ j.cree|date }}</td>
+<td>{% if j.fin %}{{ (j.fin - j.cree)|duree }}{% else %}{{ (maintenant - j.cree)|duree }}…{% endif %}</td>
+{% for k in cles %}<td class="chiffre">{% if metriques.get(j.nom, {}).get(k) is not none %}{{ '%.4f'|format(metriques[j.nom][k]) }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</table>
+{% else %}<div class="vide">Aucun job pour l'instant.</div>{% endif %}
+{% endblock %}

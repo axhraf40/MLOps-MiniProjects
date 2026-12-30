@@ -1,0 +1,18 @@
+donnees:
+  fichier: data/brut/ref-des-medicaments-cnops-2014.xlsx
+preparation:
+  test_size: 0.25 # 25 % des lignes pour le test
+  random_state: 42 # graine imposee
+entrainement:
+  algo: gradient_boosting # gradient_boosting (meilleur) ou logistic_regression (faible)
+  gradient_boosting:
+    n_estimators: 300
+    learning_rate: 0.1
+    max_depth: 4
+  logistic_regression:
+    C: 1.0
+validation:
+  seuil_f1: 0.75 # sous ce seuil, le modele n'entre pas au registre
+mlflow:
+  experience: medicaments-pipeline
+  modele: medicament-generique

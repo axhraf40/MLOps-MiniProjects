@@ -1,0 +1,38 @@
+{% extends 'base.html' %}{% set page = 'calcul' %}
+{% block titre %}Calcul{% endblock %}
+{% block contenu %}
+<div class="fil"><a href="/">{{ ws.groupe }}</a> › <a href="/ws/{{ ws.groupe }}/{{ ws.nom }}/">{{ ws.nom }}</a> › Calcul</div>
+<h1>Calcul</h1>
+<p class="note">Un <b>cluster</b> démarre des nœuds quand des jobs arrivent et les libère après le délai d'inactivité ; chaque nœud allumé est facturé. Avec <code>min_instances: 0</code>, le cluster ne coûte rien au repos. Une <b>instance</b> de calcul coûte tant qu'elle est démarrée. Ici, le démarrage d'un nœud prend {{ '%g'|format(delai) }} s (plusieurs minutes dans le cloud).</p>
+<details class="formulaire"><summary>+ Nouvelle ressource de calcul</summary>
+<form class="ligne" method="post">
+<label>Nom<input name="nom" required placeholder="cluster-cpu" size="14"></label>
+<label>Type<select name="type"><option value="amlcompute">Cluster (AmlCompute)</option><option value="computeinstance">Instance (ComputeInstance)</option></select></label>
+<label>Taille<select name="taille">{% for t, p in tailles %}<option value="{{ t }}" {{ 'selected' if t=='Standard_DS3_v2' }}>{{ t }} — {{ p|usd }}/h</option>{% endfor %}</select></label>
+<label>Min. nœuds<input name="min" type="number" value="0" min="0" max="8" style="width:70px"></label>
+<label>Max. nœuds<input name="max" type="number" value="2" min="1" max="8" style="width:70px"></label>
+<label>Inactivité avant libération (s)<input name="inactivite" type="number" value="120" min="0" style="width:90px"></label>
+<button class="btn primaire">Créer</button></form></details>
+{% if calculs %}
+{% for c in calculs %}
+<div class="boite">
+<div class="barre" style="margin-bottom:8px"><h2 style="margin:0;flex:1">{{ c.nom }} <span class="pastille-type">{{ 'Cluster' if c.type=='amlcompute' else 'Instance' }}</span> <span class="pastille-type mono">{{ c.taille }}</span>
+<span class="statut {{ c.etat }} etat">{{ c.etat }}</span></h2>
+{% if c.type=='computeinstance' %}
+<form method="post" action="calcul/{{ c.nom }}/{{ 'stop' if c.etat=='Running' else 'start' }}"><button class="btn petit">{{ 'Arrêter' if c.etat=='Running' else 'Démarrer' }}</button></form>{% endif %}
+<form method="post" action="calcul/{{ c.nom }}/supprimer" onsubmit="return confirm('Supprimer {{ c.nom }} ?')"><button class="btn danger petit">Supprimer</button></form></div>
+<dl class="props">
+{% if c.type=='amlcompute' %}<dt>Nœuds min / max</dt><dd>{{ c.min_inst }} / {{ c.max_inst }} {% if c.min_inst > 0 %}<span class="ambre">— {{ c.min_inst }} nœud(s) toujours allumé(s), donc toujours facturé(s)</span>{% endif %}</dd>
+<dt>Inactivité avant libération</dt><dd>{{ c.inactivite }} s</dd>{% endif %}
+<dt>Prix simulé</dt><dd>{{ c.vue.prix_simule_usd_par_heure_et_noeud|usd }} par heure et par nœud allumé</dd>
+<dt>Nœuds allumés</dt><dd>{% if c.noeuds %}<div class="noeuds">{% for n in c.noeuds %}<span class="noeud {{ n.etat }}">nœud {{ n.id }} · {{ {'demarrage':'démarrage','inactif':'inactif','occupe':'occupé'}[n.etat] }}{% if n.job %} · <a href="jobs/{{ n.job }}">{{ n.job }}</a>{% endif %}{% if n.etat=='inactif' and c.type=='amlcompute' and loop.index > c.min_inst %} · libéré dans {{ [0, c.inactivite - (maintenant - n.depuis)]|max|int }} s{% endif %}</span>{% endfor %}</div>{% else %}aucun (coût nul){% endif %}</dd>
+</dl>
+{% if c.type=='amlcompute' %}<details style="margin-top:8px"><summary class="note" style="cursor:pointer">Modifier</summary>
+<form class="ligne" method="post" action="calcul/{{ c.nom }}/maj" style="margin-top:8px">
+<label>Min.<input name="min" type="number" value="{{ c.min_inst }}" min="0" style="width:70px"></label>
+<label>Max.<input name="max" type="number" value="{{ c.max_inst }}" min="1" style="width:70px"></label>
+<label>Inactivité (s)<input name="inactivite" type="number" value="{{ c.inactivite }}" min="0" style="width:90px"></label>
+<button class="btn">Mettre à jour</button></form></details>{% endif %}
+</div>{% endfor %}
+{% else %}<div class="vide">Aucune ressource de calcul. <code>amlocal ml compute create -n cluster-cpu --type AmlCompute --min-instances 0 --max-instances 2 --size Standard_DS3_v2</code></div>{% endif %}
+{% endblock %}

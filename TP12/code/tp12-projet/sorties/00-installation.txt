@@ -1,0 +1,61 @@
+﻿
+PS> amlocal version
+{
+  "amlocal": "1.0.0",
+  "plateforme": "1.0.0"
+}
+
+PS> amlocal login
+amlocal : Connexion locale : aucun compte, aucune carte bancaire. Les coûts affichés sont simulés.
+At line:1 char:1
++ amlocal login 2>&1
++ ~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Connexion local...s sont simulés.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[
+  {
+    "cloudName": "Local",
+    "credit_simule_restant_usd": 100.0,
+    "homeTenantId": "f3ab08e3-4063-487d-959d-fc961434430e",
+    "id": "efb65930-c71b-4b6a-8aa8-7205ccf4c772",
+    "isDefault": true,
+    "name": "Abonnement local (gratuit)",
+    "state": "Enabled",
+    "tenantId": "f3ab08e3-4063-487d-959d-fc961434430e",
+    "user": {
+      "name": "achra@local",
+      "type": "user"
+    }
+  }
+]
+
+PS> amlocal extension add -n ml -y
+amlocal : L'extension « ml » est déjà intégrée à amlocal.
+At line:1 char:1
++ amlocal extension add -n ml -y 2>&1
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (L'extension « m...grée à amlocal.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+PS> amlocal account show --query "{abonnement:name, id:id}" -o table
+Abonnement                  Id
+--------------------------  ------------------------------------
+Abonnement local (gratuit)  efb65930-c71b-4b6a-8aa8-7205ccf4c772
+
+PS> amlocal diagnostic
+Python       : 3.13.3 (C:\mlops\tp-mlops\tp12-projet\amlocal-studio\.venv\Scripts\python.exe)
+mlflow       : 3.19.0
+scikit-learn : 1.10.0
+pandas       : 3.1.2
+flask        : 3.1.3
+pyyaml       : 6.0.5
+jmespath     : 1.1.0
+requests     : 2.34.2
+Docker       : Docker est installé mais le service ne répond pas (lancez Docker Desktop ou dockerd)  (facultatif : seulement pour l'exécution docker)
+Données      : C:\Users\achra\.amlocal
+Plateforme   : démarrée sur http://127.0.0.1:8800
+
+Installation correcte.
+

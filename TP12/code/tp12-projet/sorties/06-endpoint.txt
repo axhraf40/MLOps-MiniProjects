@@ -1,0 +1,30 @@
+﻿
+PS> amlocal ml online-endpoint create -f endpoint.yml --query "{nom:name, auth:auth_mode, etat:provisioning_state}"
+{
+  "nom": "endpoint-fraude-tp",
+  "auth": "key",
+  "etat": "Succeeded"
+}
+
+PS> amlocal ml online-deployment create -f deploy-bleu.yml --all-traffic --query "{nom:name, modele:model, etat:provisioning_state}"
+amlocal : Déploiement « bleu » : téléchargement du modèle et démarrage des instances…
+At line:1 char:1
++ amlocal ml online-deployment create -f deploy-bleu.yml --all-traffic  ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Déploiement « b... des instances…:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+{
+  "nom": "bleu",
+  "modele": "azureml:detection-fraude:1",
+  "etat": "Succeeded"
+}
+
+PS> amlocal ml online-endpoint show -n endpoint-fraude-tp --query scoring_uri
+"http://127.0.0.1:8800/endpoints/endpoint-fraude-tp/score"
+
+PS> amlocal ml online-endpoint show -n endpoint-fraude-tp --query traffic
+{
+  "bleu": 100
+}
+

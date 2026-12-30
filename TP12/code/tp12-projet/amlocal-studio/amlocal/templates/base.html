@@ -1,0 +1,62 @@
+{%- macro icone(n) -%}
+{%- set p = {
+ 'apercu':'M3 10.5 10 4l7 6.5V17a1 1 0 0 1-1 1h-4v-5H8v5H4a1 1 0 0 1-1-1z',
+ 'donnees':'M10 3c3.9 0 7 1.3 7 3v8c0 1.7-3.1 3-7 3s-7-1.3-7-3V6c0-1.7 3.1-3 7-3zm7 3c0 1.7-3.1 3-7 3S3 7.7 3 6m14 4c0 1.7-3.1 3-7 3s-7-1.3-7-3',
+ 'env':'M4 6l6-3 6 3v8l-6 3-6-3zM4 6l6 3 6-3M10 9v8',
+ 'calcul':'M4 4h12v5H4zM4 11h12v5H4zM7 6.5h.01M7 13.5h.01',
+ 'jobs':'M5 4l11 6-11 6z',
+ 'modeles':'M10 3l6.5 3.7v6.6L10 17l-6.5-3.7V6.7zM10 10l6.5-3.3M10 10v7M10 10 3.5 6.7',
+ 'endpoints':'M3 10h5M12 10h5M8 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 6l2 4-2 4',
+ 'groupes':'M3 5h6v4H3zM11 5h6v4h-6zM3 11h6v4H3zM11 11h6v4h-6z',
+ 'couts':'M10 3v14M13.5 6.5C13 5.3 11.7 4.6 10 4.6c-2 0-3.3 1-3.3 2.4 0 3.4 6.8 1.8 6.8 5.4 0 1.5-1.5 2.5-3.5 2.5-1.9 0-3.3-.8-3.8-2.2',
+ 'parametres':'M10 7a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM10 2v2.5M10 15.5V18M2 10h2.5M15.5 10H18M4.3 4.3l1.8 1.8M13.9 13.9l1.8 1.8M4.3 15.7l1.8-1.8M13.9 6.1l1.8-1.8'} -%}
+<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{ p[n] }}"/></svg>
+{%- endmacro -%}
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block titre %}{% endblock %} · {{ NOM }}</title>
+{% if rafraichir %}<meta http-equiv="refresh" content="3">{% endif %}
+<link rel="stylesheet" href="{{ url_for('studio.static', filename='style.css') }}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2314213d'/%3E%3Cpath d='M6 16l4-8 3 5 2-3 3 6' stroke='%237fe0cf' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+</head><body>
+<header class="haut">
+  <a class="logo" href="{{ url_for('studio.accueil') }}"><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#1f3160"/><path d="M6 16l4-8 3 5 2-3 3 6" stroke="#7fe0cf" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>{{ NOM }}</a>
+  <span class="pastille">simulation locale · rien n'est facturé</span>
+  <span class="espace"></span>
+  {% if tous_ws %}
+  <select onchange="if(this.value)location.href=this.value" aria-label="Espace de travail">
+    <option value="">Espace de travail…</option>
+    {% for x in tous_ws if x.etat == 'Succeeded' %}<option value="{{ url_for('studio.apercu', g=x.groupe, w=x.nom) }}" {% if ws and ws.id == x.id %}selected{% endif %}>{{ x.nom }} ({{ x.groupe }})</option>{% endfor %}
+  </select>{% endif %}
+  <span class="credit">Crédit simulé : <b>{{ credit|usd }}</b> / {{ credit_initial|usd }}</span>
+</header>
+<div class="cadre">
+<nav class="menu">
+  {% if ws %}
+  <div class="titre">Espace de travail</div><div class="ws">{{ ws.nom }}</div>
+  {% set base = '/ws/' ~ ws.groupe ~ '/' ~ ws.nom ~ '/' %}
+  <a href="{{ base }}" class="{{ 'actif' if page=='apercu' }}">{{ icone('apercu') }}Aperçu</a>
+  <a href="{{ base }}donnees" class="{{ 'actif' if page=='donnees' }}">{{ icone('donnees') }}Données</a>
+  <a href="{{ base }}environnements" class="{{ 'actif' if page=='env' }}">{{ icone('env') }}Environnements</a>
+  <a href="{{ base }}calcul" class="{{ 'actif' if page=='calcul' }}">{{ icone('calcul') }}Calcul</a>
+  <a href="{{ base }}jobs" class="{{ 'actif' if page=='jobs' }}">{{ icone('jobs') }}Jobs</a>
+  <a href="{{ base }}modeles" class="{{ 'actif' if page=='modeles' }}">{{ icone('modeles') }}Modèles</a>
+  <a href="{{ base }}endpoints" class="{{ 'actif' if page=='endpoints' }}">{{ icone('endpoints') }}Points de terminaison</a>
+  {% endif %}
+  <div class="titre">Abonnement local</div>
+  <a href="{{ url_for('studio.accueil') }}" class="{{ 'actif' if page=='accueil' }}">{{ icone('groupes') }}Groupes et espaces</a>
+  <a href="{{ url_for('studio.page_couts') }}" class="{{ 'actif' if page=='couts' }}">{{ icone('couts') }}Coûts</a>
+  <a href="{{ url_for('studio.page_parametres') }}" class="{{ 'actif' if page=='parametres' }}">{{ icone('parametres') }}Paramètres</a>
+  <div class="titre">Exécution</div>
+  <div class="ws" style="font-weight:500;font-size:13px">{{ 'Docker (conteneurs)' if execution=='docker' else 'Processus Python' }}</div>
+</nav>
+<main>
+  {% if facturees %}
+  <div class="bandeau"><b>Ressources « facturées » en ce moment</b> —
+    {% for a in facturees_noms[:5] %}{{ a }}{{ ', ' if not loop.last }}{% endfor %}{% if facturees_noms|length > 5 %}…{% endif %}
+    · environ <b>{{ facture_jour|usd }} par jour</b> si vous les laissez tourner. <a href="{{ url_for('studio.page_couts') }}">Voir les coûts</a></div>
+  {% endif %}
+  {% with messages = get_flashed_messages(with_categories=true) %}{% for cat, m in messages %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
+  {% block contenu %}{% endblock %}
+</main></div>
+</body></html>

@@ -1,0 +1,59 @@
+{% extends 'base.html' %}{% set page = 'accueil' %}
+{% block titre %}Groupes et espaces de travail{% endblock %}
+{% block contenu %}
+<h1>Groupes de ressources et espaces de travail</h1>
+<div class="cartes">
+  <div class="carte"><div class="v">{{ groupes|length }}</div><div class="l">groupe(s) de ressources</div></div>
+  <div class="carte"><div class="v">{{ wss|length }}</div><div class="l">espace(s) de travail</div></div>
+  <div class="carte"><a href="{{ url_for('studio.page_couts') }}"><div class="v">{{ resume.total|usd }}</div><div class="l">coût simulé cumulé</div></a></div>
+  <div class="carte"><div class="v {{ 'ambre' if resume.par_heure > 0.01 }}">{{ (resume.par_heure*24)|usd }}</div><div class="l">par jour au rythme actuel</div></div>
+</div>
+
+{% if not groupes %}
+<div class="boite">
+  <h2 style="margin-top:4px">Pour commencer</h2>
+  <p>Cette plateforme reproduit, sur votre machine, le parcours d'un studio ML managé : groupe de ressources, espace de travail, cluster de calcul, données et environnements versionnés, jobs, registre de modèles, points de terminaison avec répartition du trafic, coûts. Tout est gratuit : les coûts affichés sont <b>simulés</b> à partir de prix de catalogue réels.</p>
+  <p>Dans un terminal (le même que pour le TP 12, en remplaçant <code>az</code> par <code>amlocal</code>) :</p>
+<pre class="bloc">amlocal group create -n rg-tp-mlops -l westeurope
+amlocal ml workspace create -n mlw-tp -g rg-tp-mlops
+amlocal ml compute create -n cluster-cpu --type AmlCompute --min-instances 0 --max-instances 2 --size Standard_DS3_v2 -w mlw-tp -g rg-tp-mlops
+amlocal configure --defaults workspace=mlw-tp group=rg-tp-mlops</pre>
+  <p class="note">… ou utilisez les formulaires ci-dessous.</p>
+</div>
+{% endif %}
+
+<details class="formulaire" {% if not groupes %}open{% endif %}><summary>+ Créer un groupe de ressources</summary>
+<form class="ligne" method="post" action="{{ url_for('studio.ui_groupe') }}">
+  <label>Nom<input name="nom" required placeholder="rg-tp-mlops"></label>
+  <label>Région<select name="region">{% for r in regions %}<option>{{ r }}</option>{% endfor %}</select></label>
+  <button class="btn primaire">Créer</button>
+</form></details>
+{% if groupes %}
+<details class="formulaire"><summary>+ Créer un espace de travail</summary>
+<form class="ligne" method="post" action="{{ url_for('studio.ui_workspace') }}">
+  <label>Nom<input name="nom" required placeholder="mlw-tp"></label>
+  <label>Groupe de ressources<select name="groupe">{% for g in groupes %}<option>{{ g.nom }}</option>{% endfor %}</select></label>
+  <button class="btn primaire">Créer</button>
+  <span class="note">Crée aussi le stockage, le registre de modèles et un serveur de suivi MLflow dédié.</span>
+</form></details>
+{% endif %}
+
+{% for g in groupes %}
+<div class="boite">
+  <div class="barre" style="margin-bottom:6px">
+    <h2 style="margin:0;flex:1">{{ g.nom }} <span class="pastille-type">{{ g.region }}</span> <span class="statut {{ g.etat }}">{{ g.etat }}</span></h2>
+    <form method="post" action="{{ url_for('studio.ui_groupe_supprimer', g=g.nom) }}" onsubmit="return confirm('Supprimer le groupe {{ g.nom }} et TOUTES ses ressources ?')"><button class="btn danger petit">Supprimer le groupe</button></form>
+  </div>
+  {% set liste = wss|selectattr('groupe', 'equalto', g.nom)|list %}
+  {% if liste %}
+  <table class="liste"><tr><th>Espace de travail</th><th>État</th><th>Région</th><th>Créé le</th><th>Suivi MLflow</th><th></th></tr>
+  {% for w in liste %}<tr>
+    <td>{% if w.etat=='Succeeded' %}<a href="{{ url_for('studio.apercu', g=w.groupe, w=w.nom) }}"><b>{{ w.nom }}</b></a>{% else %}<b>{{ w.nom }}</b>{% endif %}</td>
+    <td><span class="statut {{ w.etat }}">{{ w.etat }}</span></td><td>{{ w.region }}</td><td>{{ w.cree|date }}</td>
+    <td>{% if w.port_mlflow %}<a href="http://127.0.0.1:{{ w.port_mlflow }}" target="_blank" class="mono">127.0.0.1:{{ w.port_mlflow }}</a>{% endif %}</td>
+    <td style="text-align:right"><form method="post" action="{{ url_for('studio.ui_ws_supprimer', g=w.groupe, w=w.nom) }}" onsubmit="return confirm('Supprimer l\'espace de travail {{ w.nom }} ?')"><button class="btn danger petit">Supprimer</button></form></td></tr>
+  {% endfor %}</table>
+  {% else %}<div class="note">Aucun espace de travail dans ce groupe.</div>{% endif %}
+</div>
+{% endfor %}
+{% endblock %}

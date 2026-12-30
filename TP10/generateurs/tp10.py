@@ -1,0 +1,180 @@
+import sys; sys.path.insert(0, r'C:\mlops\tools')
+from rapport import construire
+S = r'C:\mlops\shots\tp10\\'
+OUT = r'C:\Users\achra\Music\DEPLOIMENT D APP INTELLIGENTES\TP10-compte-rendu.docx'
+
+blocs = [
+('titre', ["TP 10 : Construire, déployer et sécuriser l'API REST du modèle",
+           "Déploiement d'applications intelligentes, partie 8",
+           'Compte rendu',
+           'Binôme : à compléter',
+           'Date : 3 décembre 2026',
+           'Poste : Windows 11 Famille, machine « H », session « achra », PowerShell 5.1',
+           'Python 3.11.16, FastAPI 0.150.0, Uvicorn 0.54.0, Flask 3.1.3, pytest 9.2.0, trustme 1.2.1, Docker Desktop']),
+
+('h1', '1. Mise en place (installation et étape 1)'),
+('p', "Le TP se déroule dans C:\\mlops\\tp-mlops\\tp10-api, avec une copie de models\\model.pkl (forêt du TP 3, 8 145 241 octets). "
+      "Le dossier fraude-api du TP 9 n'est pas touché. FastAPI, Uvicorn, Flask, requests et python-dotenv étaient déjà dans l'environnement ; pytest 9.2.0, trustme 1.2.1 et httpx2 2.17.0 ont été ajoutés."),
+('img', S + 'tp10_01_install.png', "Installation : les bibliothèques demandées sont présentes dans l'environnement .venv.", 15),
+('img', S + 'tp10_02_dossier.png', 'Contenu du dossier tp10-api : 18 fichiers écrits à partir de la fiche.', 13),
+('p', "**Écarts avec la fiche, imposés par le poste.** Les ports 8000 et 9001 sont occupés par Airbyte et MinIO. J'ai utilisé 8100 au lieu de 8000, 8101 au lieu de 8001, 9101 au lieu de 9001 et 8181/8182 au lieu de 8081/8082. "
+      "Les ports 5000, 8443 et 9443 sont ceux de la fiche. Les images Docker s'appellent fraude-api-tp10:mauvais et fraude-api-tp10:securisee, pour ne pas écraser les images fraude-api:* du TP 9. "
+      "FastAPI est en 0.150.0 dans l'environnement et non en 0.162.2 : le message 422 s'écrit « Unprocessable Entity » au lieu de « Unprocessable Content », le reste est identique."),
+
+('h1', '2. Flask contre FastAPI (étape 2)'),
+('img', S + 'tp10_03_flask_fastapi.png', 'Le même dossier envoyé à Flask (port 5000) et à FastAPI (port 8100), correct puis avec montant=abc.', 16),
+('p', "Les deux services donnent 0,8899 pour Mme Benali. Avec montant=abc, Flask répond 500 et une page HTML qui ne dit rien de la cause. FastAPI répond 422 et un JSON qui nomme le champ (loc: body, montant), le type d'erreur (float_parsing) et la valeur reçue."),
+('img', S + 'tp10_04_flask_logs.png', "Journal des deux serveurs : avertissement « development server » de Flask, ValueError côté Flask, 422 côté FastAPI.", 15),
+('p', "La cause n'apparaît que dans le terminal de Flask : « ValueError: could not convert string to float: 'abc' ». Le client ne la voit pas."),
+('p', "**Difficulté réelle : localhost lent sous Windows.** Chaque appel à http://localhost prenait près de 3 secondes. Mesure : 2,70 s par localhost, 0,56 s par 127.0.0.1. "
+      "Windows résout localhost en ::1 avant 127.0.0.1, et uvicorn n'écoute que sur 127.0.0.1 : chaque nouvelle connexion échoue d'abord en IPv6. Le script de charge ouvre une connexion par requête, la mesure de l'étape 6 aurait été faussée. À partir de l'étape 4, toutes les URL utilisent 127.0.0.1."),
+('img', S + 'tp10_05_localhost.png', 'Difficulté réelle : 2,70 s par localhost contre 0,56 s par 127.0.0.1.', 14),
+
+('h1', "3. L'API en six étapes et ses codes HTTP (étapes 3 et 4)"),
+('p', "api/main.py charge le modèle une fois au démarrage, valide l'entrée avec le schéma Transaction (bornes Field et extra=\"forbid\"), fixe la sortie avec Prediction, expose /health, /v1/model-info et /v1/predict, et journalise chaque prédiction sans les données du client."),
+('img', S + 'tp10_06_curl.png', 'curl.exe -sv sur /health : requête envoyée (>) et réponse du serveur (<).', 13),
+('img', S + 'tp10_07_codes_http.png', 'Sept appels, cinq codes : 200, 422 (borne), 422 (champ inconnu), 405 et 404.', 16),
+('table', [['Appel', 'Code', 'Sens'],
+           ['GET /health, GET /v1/model-info', '200', 'succès'],
+           ['POST /v1/predict (Mme Benali)', '200', 'probabilite 0.8899, version 1.0.0, id 497d1400'],
+           ['POST /v1/predict montant=-5', '422', 'greater_than : le montant doit être > 0'],
+           ['POST /v1/predict pays=MA', '422', 'extra_forbidden : champ hors contrat'],
+           ['GET /v1/predict', '405', 'bonne adresse, mauvaise méthode'],
+           ['POST /predict', '404', "adresse inconnue : l'ancienne route n'existe plus"]]),
+('img', S + 'tp10_08_docs.png', 'Page /docs générée à partir des schémas : trois routes et quatre schémas.', 14),
+('img', S + 'tp10_09_docs_422.png', 'Try it out sur POST /v1/predict avec un montant de 0 : réponse 422 greater_than.', 14),
+('img', S + 'tp10_10_journal_main.png', 'Journal du serveur : une ligne par appel et une ligne prediction id=497d1400 proba=0.8899 duree_ms=74.6.', 15),
+
+('h1', '4. Tests automatiques (étape 5)'),
+('img', S + 'tp10_11_pytest.png', 'Les cinq tests passent en 5,07 s (mode -q) puis 4,08 s (mode -v).', 14),
+('p', "TestClient démarre l'application en mémoire. Un test vérifie le cas nominal (0,8899 et version 1.0.0), un autre /health, et trois vérifient les refus du schéma : borne, champ manquant, champ inconnu."),
+
+('h1', '5. Charger le modèle une seule fois (étape 6)'),
+('img', S + 'tp10_12_charge_lent.png', 'Même probabilité 0,8899, mais 200 requêtes deux fois plus lentes quand le modèle est rechargé.', 15),
+('table', [['Version', 'req/s', 'Médiane', 'p95'],
+           ['api.main (modèle chargé une fois)', '13', '61,6 ms', '139,6 ms'],
+           ['api.main_lent (rechargé à chaque appel)', '7', '132,4 ms', '258,6 ms']]),
+('p', "Rapport des médianes : 132,4 / 61,6 = 2,15. Le fichier model.pkl pèse 8,1 Mo ; le relire à chaque requête coûte environ 70 ms. Les valeurs absolues sont plus hautes que celles de la fiche (21,5 ms) : la machine construisait en même temps l'image Docker du TP 9."),
+('img', S + 'tp10_13_tests_lent.png', 'Les cinq tests passent aussi sur api.main_lent.', 14),
+
+('h1', '6. Plusieurs processus (étape 7)'),
+('img', S + 'tp10_14_1processus.png', '400 requêtes, 20 clients, 1 processus : 22 req/s.', 14),
+('img', S + 'tp10_15_2processus.png', 'Le même test avec --workers 2 : un parent et deux processus serveurs, 48 req/s.', 14),
+('table', [['Serveur', 'req/s', 'Médiane', 'p95'],
+           ['1 processus (PID 12752)', '22', '771,9 ms', '1 753,9 ms'],
+           ['2 processus (PID 16616 et 2880)', '48', '393,8 ms', '816,0 ms']]),
+('p', "Le débit est multiplié par 2,2 et la médiane divisée par 1,96. Avec un seul processus, les 20 clients attendent leur tour : le calcul de predict_proba sur 300 arbres occupe le processus."),
+
+('h1', '7. Préparer le terrain : brouillon et version sécurisée (étape 8)'),
+('p', "Le brouillon (api/brouillon.py) contient les 8 failles numérotées. La version sécurisée (api/main_securisee.py) lit sa clé dans l'environnement, la vérifie avec APIKeyHeader et secrets.compare_digest, et limite chaque clé à 60 requêtes par minute. "
+      ".env et certs sont exclus de Git (.gitignore) et des images (.dockerignore)."),
+('img', S + 'tp10_16_cle_certificat.png', 'Clé de 43 caractères tirée par secrets.token_urlsafe(32), certificat local créé par trustme pour localhost, 127.0.0.1 et ::1.', 15),
+('img', S + 'tp10_17_deux_versions.png', 'Version sécurisée en HTTPS sur 8443 et brouillon en HTTP sur 8101 : 0,8899 des deux côtés.', 15),
+('table', [['Port', 'Rôle'],
+           ['8101 (fiche : 8001)', 'brouillon vulnérable, HTTP'],
+           ['8443', 'version sécurisée, HTTPS'],
+           ['9101 (fiche : 9001) et 9443', 'espion devant le brouillon, puis devant la version sécurisée'],
+           ['8181 / 8182 (fiche : 8081 / 8082)', 'conteneurs mauvais et sécurisé']]),
+
+('h1', "8. Pratique 1 : HTTPS contre l'espion (étape 9)"),
+('img', S + 'tp10_18_espion_http.png', "Espion devant le brouillon : la requête de 287 octets est lisible, avec X-API-Key: admin et le dossier de la cliente.", 15),
+('img', S + 'tp10_19_espion_https.png', "Espion devant la version sécurisée : quatre paquets chiffrés (1 513, 80, 286 et 83 octets), le client reçoit pourtant 0,8899.", 15),
+('p', "En HTTP, l'espion lit la clé et les données du client. En HTTPS, il ne voit que des en-têtes TLS (16 03 01 pour la poignée de main, 17 03 03 pour les données chiffrées). Le chiffrement est fait ici par uvicorn avec --ssl-certfile."),
+
+('h1', '9. Pratique 2 : deviner la clé (étape 10)'),
+('img', S + 'tp10_20_dico_brouillon.png', 'Attaque par dictionnaire sur le brouillon : clé trouvée en 11 essais.', 14),
+('img', S + 'tp10_21_dico_securisee.png', 'La même attaque sur la version sécurisée : 14 refus 401.', 14),
+('p', "La clé « admin » est le 11e mot du dictionnaire. La clé de la version sécurisée fait 43 caractères tirés au hasard : 64^43 possibilités, hors de portée d'un dictionnaire."),
+
+('h1', "10. Pratique 3 : secrets dans le code et dans l'image (étape 11)"),
+('img', S + 'tp10_29_secrets_code.png', "La clé « admin » est écrite dans le code du brouillon ; .env et certs sont ignorés par Git et par Docker.", 15),
+('p', "Le brouillon écrit la clé dans le code : elle entre dans Git dès le premier commit. Pour l'image, j'ai construit deux images de la version sécurisée. Le requirements.txt est celui du TP 9 (fastapi 0.162.0, pandas 3.1.0, au lieu de 0.162.2 et 3.1.1 dans la fiche) : avec un fichier identique, Docker partage la couche pip au lieu de retélécharger 80 Mo à 50-70 ko/s."),
+('p', "**Difficulté réelle : réseau lent.** L'étape pip install de la première image a duré 1 375,5 s (23 minutes), dont 35,3 Mo pour scipy et 15,7 Mo pour numpy à 53-68 ko/s. La seconde image a tout repris du cache."),
+('img', S + 'tp10_30_build.png', "Construction : avertissement SecretsUsedInArgOrEnv pour l'image mauvaise ; l'image sécurisée ajoute RUN useradd --create-home app.", 16),
+('img', S + 'tp10_31_history_printenv.png', "docker history et printenv donnent k3y-ex3mple-2026 pour l'image mauvaise, rien pour l'image sécurisée (printenv sort avec le code 1).", 16),
+('p', "Docker prévient dès la construction (« Do not use ARG or ENV instructions for sensitive data »). La clé de l'image mauvaise se lit de deux façons sans lancer le service : dans l'historique des couches et dans l'environnement du conteneur. L'image sécurisée ne contient ni clé ni .env ; la clé est fournie au lancement par --env-file .env."),
+('h1', '11. Pratique 4 : données piégées (étape 12)'),
+('img', S + 'tp10_22_entrees_piegees.png', 'Six dossiers piégés : 3 réponses 200 et 3 erreurs 500 pour le brouillon, 6 refus 422 pour la version sécurisée.', 16),
+('table', [['Piège', 'Brouillon', 'Version sécurisée'],
+           ['montant négatif (-5000)', '200, probabilité 0,0011', '422 greater_than'],
+           ['nuit = 7', '200, probabilité 0,8899', '422 less_than_equal'],
+           ['montant 1e300', '500 (trace)', '422 less_than_equal'],
+           ['champ role=admin', '200, probabilité 0,8899', '422 extra_forbidden'],
+           ['montant texte', '500 (trace)', '422 float_parsing'],
+           ['champ nuit manquant', '500 (trace)', '422 missing']]),
+('p', "Le brouillon reçoit un dict sans contrôle. Il calcule une probabilité pour un montant négatif et pour nuit = 7, et accepte un champ inventé. Le schéma Transaction refuse les six dossiers avant d'appeler le modèle."),
+
+('h1', '12. Pratique 5 : limite de débit (étape 13)'),
+('img', S + 'tp10_24_inonder.png', '100 requêtes : 100 acceptées par le brouillon, 52 acceptées puis 48 refusées par la version sécurisée.', 14),
+('p', "La version sécurisée avait déjà reçu 8 requêtes valides dans la minute (vérification, espion, données piégées) : 8 + 52 = 60, la limite. L'appel suivant reçoit 429 « trop de requetes, reessayez dans une minute »."),
+
+('h1', '13. Pratique 6 : erreurs discrètes (étape 14)'),
+('p', "**Difficulté réelle.** Mon premier lancement de provoquer_erreur.py s'est arrêté sur « re.error: unterminated character set at position 13 ». En recopiant le script, une barre oblique inverse avait disparu de l'expression r\"site-packages[/\\\\](\\w+)\" et de la chaîne \"\\\\api\\\\\". Après correction, le script tourne."),
+('img', S + 'tp10_23_erreur_debug.png', "Avec debug=True, le brouillon renvoie 4 804 caractères : chemin du fichier, ligne 22, bibliothèques et ValueError. La version sécurisée répond 422 en 151 caractères.", 16),
+('p', "La trace donne à l'attaquant le chemin C:\\mlops\\tp-mlops\\tp10-api\\api\\brouillon.py, la ligne 22, l'instruction fautive et cinq bibliothèques (anyio, fastapi, pandas, sklearn, starlette)."),
+('img', S + 'tp10_25_correction_debug.png', 'Correction de la faille 6 : debug=False.', 14),
+('img', S + 'tp10_26_erreur_discrete.png', 'Brouillon relancé : la même attaque ne reçoit plus que « Internal Server Error », 21 caractères.', 14),
+('p', "Ordre d'exécution : j'ai lancé cette attaque avant l'inondation de l'étape 13. Sinon la version sécurisée aurait répondu 429 et non 422, car limiter_debit passe avant la validation du corps."),
+
+('h1', '14. Pratique 7 : conteneur sans privilèges (étape 15)'),
+('img', S + 'tp10_32_conteneurs.png', "Conteneur mauvais : root, modele_pirate.pkl créé dans models/. Conteneur sécurisé : app, Permission denied ; il répond 0,8899 sur le port 8182.", 16),
+('p', "Le conteneur tp10-mauvais tourne en root : docker exec y dépose un fichier modele_pirate.pkl de 0 octet à côté de model.pkl. Dans tp10-securisee, le service tourne sous l'utilisateur app créé par useradd ; models/ appartient à root et la même commande échoue. Le conteneur sécurisé a reçu sa clé par --env-file .env et répond 200 avec 0,8899."),
+('h1', '15. Pratique 8 : le journal (étape 16)'),
+('img', S + 'tp10_27_journal_brouillon.png', 'Journal du brouillon : la clé et le dossier complet du client, sur 111 lignes.', 15),
+('img', S + 'tp10_28_journal_securisee.png', 'Journal de la version sécurisée : id, version, probabilité, durée ; 14 lignes 401, 8 lignes 422, 49 lignes 429 ; la clé secrète est absente.', 15),
+('p', "Le journal du brouillon contient « cle=admin » et les quatre variables du client à chaque requête : quiconque lit les journaux obtient la clé. Le journal sécurisé ne contient aucune donnée client, et ses codes racontent l'attaque : 14 essais de clé (401), 8 dossiers refusés (422), puis 49 requêtes au-delà de la limite (429)."),
+
+('h1', '16. Bilan (étape 17)'),
+('p', "Le fichier tp10-api\\bilan-tp10.md reprend ces deux tableaux."),
+('table', [['Mesure', 'req/s', 'Médiane', 'p95'],
+           ['Modèle chargé une seule fois', '13', '61,6 ms', '139,6 ms'],
+           ['Modèle rechargé à chaque appel', '7', '132,4 ms', '258,6 ms'],
+           ['1 processus, 20 clients', '22', '771,9 ms', '1 753,9 ms'],
+           ['2 processus, 20 clients', '48', '393,8 ms', '816,0 ms']]),
+('table', [['Pratique', 'Attaque', 'Brouillon', 'Version sécurisée'],
+           ['1 HTTPS', 'espion', 'clé admin et dossier lus en clair', 'octets chiffrés, réponse 200'],
+           ["2 Clé d'API", 'dictionnaire', 'clé trouvée en 11 essais', '14 refus 401'],
+           ['3 Secrets', 'docker history', 'clé dans le code ; image : k3y-ex3mple-2026', "aucune clé dans le code ni dans l'image"],
+           ['4 Validation', 'entrées piégées', '3 x 200 absurdes, 3 x 500', '6 x 422'],
+           ['5 Limite de débit', '100 requêtes', '100 x 200 en 2,8 s', '52 x 200, 48 x 429'],
+           ['6 Erreurs discrètes', 'montant = abc', '500, 4 804 caractères de trace', '422, 151 caractères'],
+           ['7 Sans privilèges', 'touch dans models/', 'root, fichier créé', 'app, Permission denied'],
+           ['8 Journal', 'lecture des logs', 'cle=admin et dossier sur 111 lignes', 'id, version, proba, durée ; 14 x 401, 8 x 422, 49 x 429']]),
+('p', "Nettoyage : conteneurs tp10-mauvais et tp10-securisee supprimés, image fraude-api-tp10:mauvais supprimée, serveurs arrêtés. L'image fraude-api-tp10:securisee et le dossier tp10-api sont gardés pour les TP 11 et 12. "
+      "git check-ignore confirme que .env, certs et model.pkl restent hors de Git (model.pkl par la règle *.pkl du projet ; c'est une copie de models\\model.pkl, sortie du pipeline DVC, qui se recrée avec Copy-Item)."),
+('img', S + 'tp10_33_nettoyage.png', 'Après nettoyage : plus de conteneur tp10-, une seule image ; commit 9b9c077 de 20 fichiers, sans .env, certs ni modèle.', 15),
+
+('h1', '17. Réponses aux questions'),
+('p', "**1. 500 ou 422.** Le 422 de FastAPI aide le développeur du client : il dit que l'erreur vient de la requête, nomme le champ (body, montant), le type attendu et la valeur reçue (« abc »). Le 500 de Flask dit seulement que le serveur a planté, en HTML ; le développeur ne sait pas s'il doit corriger sa requête ou attendre une correction du serveur."),
+('p', "**2. 404, 405, 422.** 404 : l'adresse /predict n'existe pas dans l'API (la route est /v1/predict). 405 : l'adresse /v1/predict existe, mais pas pour la méthode GET. 422 : l'adresse et la méthode sont bonnes, mais le corps ne respecte pas le schéma (montant -5 sous la borne, champ pays non prévu)."),
+('p', "**3. Rechargement du modèle.** Médianes 61,6 ms et 132,4 ms, rapport 2,15. Les cinq tests passent avec main_lent.py (figure 13) parce qu'ils ne vérifient que le résultat : code HTTP, probabilité, version. Le modèle rechargé donne le même résultat. "
+      "Un test de performance l'aurait détecté : par exemple 50 appels avec TestClient et un seuil sur la médiane, ou la vérification que joblib.load n'est appelé qu'une fois (mock)."),
+('p', "**4. Deux processus.** 22 req/s avec un processus, 48 req/s avec deux. La limite de 60 par minute n'est plus respectée exactement : le dictionnaire appels est en mémoire, chaque processus a le sien. "
+      "Je l'ai vérifié en lançant la version sécurisée avec --workers 2 sur le port 8444 : 200 requêtes sur des connexions séparées donnent 120 réponses 200 et 80 réponses 429 (figure suivante), soit 60 par processus. Il faut un compteur partagé (Redis) ou une passerelle."),
+('img', S + 'tp10_34_limite_2workers.png', 'Version sécurisée avec 2 processus : 120 requêtes acceptées au lieu de 60.', 15),
+('p', "**5. Clé longue en HTTP.** Non. L'espion lit l'en-tête X-API-Key en clair quelle que soit sa longueur ; une clé de 43 caractères est volée au premier appel, comme « admin ». Il faut toujours combiner une clé forte et HTTPS : la clé résiste à la devinette, HTTPS à l'écoute."),
+('p', "**6. Millions d'essais de clé.** Compter aussi les échecs : limiter les réponses 401 par adresse IP (par exemple 10 par minute, puis blocage temporaire), dans l'API ou dans la passerelle placée devant. "
+      "Une alerte sur un taux de 401 élevé complète la protection. La clé de 43 caractères reste de toute façon hors de portée, mais la limite évite de saturer le service."),
+('p', "**7. .env dans .gitignore et .dockerignore.** Ce sont deux fuites différentes. .gitignore empêche la clé d'entrer dans l'historique Git, qui est copié sur chaque poste et sur le dépôt distant. .dockerignore empêche COPY de la mettre dans une couche de l'image, que tout détenteur de l'image peut lire. "
+      "En production, la clé vient d'un coffre à secrets (HashiCorp Vault, Azure Key Vault, AWS Secrets Manager) ou d'un Secret Kubernetes, injecté au lancement comme variable d'environnement."),
+('p', "**8. Probabilité pour nuit = 7.** Une erreur 500 se voit : le client sait que la réponse est inutilisable et le serveur l'écrit au journal. Une probabilité renvoyée avec 200 a l'air valide : elle sera utilisée pour bloquer ou laisser passer un paiement, sans que personne ne sache que l'entrée était absurde. "
+      "Ici, nuit = 7 a donné 0,8899, et un montant de -5 000 MAD a donné 0,0011 : un fraudeur pourrait chercher les entrées qui font baisser le score."),
+('p', "**9. Code ou déploiement.**"),
+('table', [['Pratique', 'Assurée par', 'Où, dans ce TP'],
+           ['1 HTTPS', 'déploiement', 'uvicorn --ssl-certfile, ou Nginx / passerelle'],
+           ['2 Clé d\'API', 'code', 'APIKeyHeader et secrets.compare_digest'],
+           ['3 Secrets', 'les deux', 'os.environ dans le code ; .env, --env-file et .dockerignore au déploiement'],
+           ['4 Validation', 'code', 'schéma Transaction'],
+           ['5 Limite de débit', 'code ici, déploiement en production', 'limiter_debit ; passerelle ou Redis avec plusieurs processus'],
+           ['6 Erreurs discrètes', 'les deux', 'debug=False dans le code, pas de --debug ni --reload au lancement'],
+           ['7 Sans privilèges', 'déploiement', 'USER app dans le Dockerfile'],
+           ['8 Journal', 'code', "journal.info sans données client ; la collecte et l'alerte relèvent du déploiement"]]),
+
+('h1', '18. Livrables'),
+('liste', ["Dossier C:\\mlops\\tp-mlops\\tp10-api commité dans Git sans .env, certs ni .venv (commit 9b9c077, 20 fichiers, 533 lignes).",
+           "bilan-tp10.md complété (mesures et tableau de sécurité).",
+           "Captures : Flask et FastAPI sur montant=abc (figure 3), espion en HTTP et en HTTPS (figures 18 et 19), dictionnaire sur les deux versions (figures 20 et 21), whoami et touch dans les deux conteneurs (figure 30).",
+           "Commandes des captures : C:\\mlops\\cmds\\tp10_*.txt ; captures : C:\\mlops\\shots\\tp10.",
+           "Ce compte rendu et le guide de lancement TP10-guide-de-lancement.docx."]),
+]
+construire(blocs, OUT)

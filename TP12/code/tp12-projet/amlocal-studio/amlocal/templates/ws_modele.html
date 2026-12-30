@@ -1,0 +1,25 @@
+{% extends 'base.html' %}{% set page = 'modeles' %}
+{% block titre %}{{ m.name }}{% endblock %}
+{% block contenu %}
+<div class="fil"><a href="/">{{ ws.groupe }}</a> › <a href="/ws/{{ ws.groupe }}/{{ ws.nom }}/">{{ ws.nom }}</a> › <a href="../modeles">Modèles</a> › {{ m.name }}</div>
+<h1>{{ m.name }} <span class="pastille-type">version {{ m.version }}</span></h1>
+<div class="barre">{% for v in versions %}<a class="btn petit {{ 'primaire' if v.version == m.version }}" href="?version={{ v.version }}">v{{ v.version }}</a>{% endfor %}</div>
+<div class="grille2"><div class="boite"><dl class="props">
+<dt>Référence</dt><dd class="mono">azureml:{{ m.name }}:{{ m.version }}</dd><dt>Type</dt><dd>{{ m.type }}</dd>
+<dt>Job d'origine</dt><dd>{% if m.job_name %}<a href="../jobs/{{ m.job_name }}">{{ m.job_name }}</a>{% else %}—{% endif %}</dd>
+<dt>Run MLflow</dt><dd class="mono">{{ m.run_id }}</dd><dt>Source</dt><dd class="mono">{{ m.path }}</dd>
+<dt>Description</dt><dd>{{ m.description or '—' }}</dd>
+<dt>Utilisé par</dt><dd>{% for d in utilisations %}<a href="../endpoints/{{ d.endpoint }}">{{ d.endpoint }} / {{ d.nom }}</a>{{ ', ' if not loop.last }}{% else %}aucun déploiement{% endfor %}</dd></dl>
+{% if signature %}<h3>Signature</h3>
+{% for k in ['inputs', 'outputs'] if signature.get(k) %}<div class="note">{{ 'Entrées' if k=='inputs' else 'Sorties' }}</div>
+<table class="liste" style="margin-bottom:10px"><tr><th>Nom</th><th>Type</th></tr>{% for c in signature[k] %}<tr><td class="mono">{{ c.name or '—' }}</td><td class="mono">{{ c.type }}{% if c.tensor_spec %} {{ c.tensor_spec.dtype }}{% endif %}</td></tr>{% endfor %}</table>{% endfor %}{% endif %}
+</div>
+<div class="boite"><h3 style="margin-top:0">Déployer ce modèle</h3>
+<pre class="bloc">name: bleu
+endpoint_name: endpoint-fraude-tp
+model: azureml:{{ m.name }}:{{ m.version }}
+instance_type: Standard_DS3_v2
+instance_count: 1</pre>
+<p class="note">ou depuis la page d'un point de terminaison, bouton « Nouveau déploiement ».</p>
+{% if mlmodel %}<h3>MLmodel</h3><pre class="bloc" style="max-height:300px">{{ mlmodel }}</pre>{% endif %}</div></div>
+{% endblock %}

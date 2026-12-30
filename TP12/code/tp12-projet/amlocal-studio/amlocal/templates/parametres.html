@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% set page = 'parametres' %}
+{% block titre %}Paramètres{% endblock %}
+{% block contenu %}
+<h1>Paramètres de la plateforme</h1>
+<div class="boite">
+<h3 style="margin-top:0">Exécution des jobs et des déploiements</h3>
+<form method="post">
+<label style="flex-direction:row;gap:8px;align-items:flex-start;color:var(--texte);font-size:14px;margin-bottom:10px"><input type="radio" name="execution" value="process" {{ 'checked' if execution=='process' }}>
+<span><b>Processus Python</b> (par défaut) — léger, sans Docker, fonctionne partout. Le job utilise votre environnement Python actuel ; les écarts de versions avec <code>conda.yml</code> sont signalés dans le journal.</span></label>
+<label style="flex-direction:row;gap:8px;align-items:flex-start;color:var(--texte);font-size:14px;margin-bottom:10px"><input type="radio" name="execution" value="docker" {{ 'checked' if execution=='docker' }} {{ '' if docker_ok else 'disabled' }}>
+<span><b>Conteneurs Docker</b> — plus proche du cloud : l'environnement est construit en image depuis <code>conda.yml</code> (versions exactes), chaque job et chaque instance de déploiement tourne dans son conteneur. Premier lancement plus long (construction de l'image).<br>
+<span class="{{ 'vert' if docker_ok else 'rouge' }}">{{ docker_msg }}</span></span></label>
+<button class="btn primaire">Enregistrer</button> <span class="note">S'applique aux nouveaux jobs et déploiements. En ligne de commande : <code>amlocal runtime docker</code>.</span>
+</form></div>
+<div class="boite"><h3 style="margin-top:0">Réglages (variables d'environnement, à définir avant <code>amlocal start</code>)</h3>
+<dl class="props">
+<dt>Dossier des données</dt><dd class="mono">{{ config.HOME }} <span class="note">(AMLOCAL_HOME)</span></dd>
+<dt>Adresse du studio</dt><dd class="mono">{{ config.URL }} <span class="note">(AMLOCAL_PORT)</span></dd>
+<dt>Démarrage d'un nœud simulé</dt><dd>{{ config.DELAI_NOEUD }} s <span class="note">(AMLOCAL_DELAI_NOEUD ; plusieurs minutes dans le cloud)</span></dd>
+<dt>Crédit simulé de départ</dt><dd>{{ config.CREDIT_INITIAL|usd }} <span class="note">(AMLOCAL_CREDIT)</span></dd>
+<dt>Version</dt><dd>{{ VERSION }}</dd>
+</dl></div>
+{% endblock %}

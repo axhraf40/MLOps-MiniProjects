@@ -1,0 +1,28 @@
+{% extends 'base.html' %}{% set page = 'couts' %}
+{% block titre %}Coûts{% endblock %}
+{% block contenu %}
+<h1>Gestion des coûts <span class="pastille-type">simulés</span></h1>
+<p class="note">Rien n'est facturé. Chaque ressource facturable ouvre un compteur à sa création et le ferme à sa suppression, au prix de catalogue de sa taille de machine. Le compteur tourne même quand la plateforme est arrêtée : <b>un point de terminaison oublié coûte, comme dans le cloud</b>.</p>
+<div class="cartes">
+  <div class="carte"><div class="v">{{ resume.total|usd }}</div><div class="l">coût cumulé</div></div>
+  <div class="carte"><div class="v">{{ resume.credit_restant|usd }}</div><div class="l">crédit restant sur {{ resume.credit_initial|usd }}</div>
+    <div class="jauge" style="margin-top:8px"><span style="width:{{ [100, (resume.total / resume.credit_initial * 100)]|min }}%"></span></div></div>
+  <div class="carte"><div class="v {{ 'ambre' if resume.par_heure > 0.01 }}">{{ resume.par_heure|usd }}</div><div class="l">par heure en ce moment</div></div>
+  <div class="carte"><div class="v {{ 'rouge' if resume.par_mois_projete > 20 }}">{{ resume.par_mois_projete|usd }}</div><div class="l">par mois si rien n'est supprimé</div></div>
+</div>
+<div class="boite"><h3 style="margin-top:0">Coût par jour (14 derniers jours)</h3>{{ graphe|safe }}</div>
+<h2>Détail par ressource</h2>
+{% if lignes %}
+<table class="liste"><tr><th>Ressource</th><th>Type</th><th>Groupe / espace</th><th>Taille</th><th class="chiffre">Prix / h</th><th class="chiffre">Heures</th><th class="chiffre">Coût</th><th>État</th></tr>
+{% for l in lignes %}<tr><td><b>{{ l.ressource }}</b></td><td>{{ l.libelle }}</td><td>{{ l.groupe }} / {{ l.workspace }}</td><td class="mono">{{ l.taille }}</td>
+<td class="chiffre">{{ l.prix|usd }}</td><td class="chiffre">{{ ('%.2f'|format(l.heures)).replace('.', ',') }}</td><td class="chiffre"><b>{{ l.cout|usd }}</b></td>
+<td>{% if l.active %}<span class="statut Running">en cours{% if l.qte > 1 %} ×{{ l.qte }}{% endif %}</span>{% else %}<span class="statut Canceled">arrêtée</span>{% endif %}</td></tr>{% endfor %}
+</table>
+{% else %}<div class="vide">Aucune ressource facturable pour l'instant.</div>{% endif %}
+<h2>Grille de prix utilisée</h2>
+<table class="liste" style="max-width:560px"><tr><th>Taille de machine</th><th class="chiffre">USD / heure</th><th class="chiffre">USD / mois (730 h)</th></tr>
+{% for t, p in prix %}<tr><td class="mono">{{ t }}</td><td class="chiffre">{{ p|usd }}</td><td class="chiffre">{{ (p*730)|usd }}</td></tr>{% endfor %}
+<tr><td>Espace de travail (stockage, registre, coffre)</td><td class="chiffre">{{ prix_ws|usd }}</td><td class="chiffre">{{ (prix_ws*730)|usd }}</td></tr>
+</table>
+<p class="note">Prix de catalogue région westeurope, Linux (DS3_v2, DS11_v2, D2as_v4, E4s_v3, NC6s_v3 relevés le 29/11/2026 ; autres tailles : ordres de grandeur). Un cluster avec <code>min_instances: 0</code> ne coûte que pendant les jobs ; un déploiement coûte <b>chaque heure où il existe</b>, même sans requête.</p>
+{% endblock %}

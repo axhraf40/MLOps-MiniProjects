@@ -1,0 +1,21 @@
+﻿
+PS> amlocal ml data create -n transactions -v 1 --type uri_file --path data/transactions.csv -o table
+Name          Version  Type      Created
+------------  -------  --------  --------------------------------
+transactions  1        uri_file  2026-12-24T11:35:49.732099+00:00
+
+PS> amlocal ml environment create -f env.yml -o table
+Name        Version  Image
+----------  -------  --------------------------------------------------
+sklearn-tp  1        mcr.microsoft.com/azureml/openmpi4.1.0-ubuntu20.04
+
+PS> amlocal ml data list -o table
+Name          Version  Type      Created
+------------  -------  --------  --------------------------------
+transactions  1        uri_file  2026-12-24T11:35:49.732099+00:00
+
+PS> amlocal ml environment list -o table
+Name        Version  Image
+----------  -------  --------------------------------------------------
+sklearn-tp  1        mcr.microsoft.com/azureml/openmpi4.1.0-ubuntu20.04
+

@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% set page = 'modeles' %}
+{% block titre %}Modèles{% endblock %}
+{% block contenu %}
+<div class="fil"><a href="/">{{ ws.groupe }}</a> › <a href="/ws/{{ ws.groupe }}/{{ ws.nom }}/">{{ ws.nom }}</a> › Modèles</div>
+<h1>Registre de modèles</h1>
+<p class="note">Chaque enregistrement crée une nouvelle version, reliée au job (et donc aux données, à l'environnement et au code) qui l'a produite. C'est le registre MLflow du TP 3, hébergé par l'espace de travail.</p>
+{% if modeles %}<table class="liste"><tr><th>Nom</th><th>Dernière version</th><th>Type</th><th>Job d'origine</th><th>Créé le</th></tr>
+{% for m in modeles %}<tr><td><a href="modeles/{{ m.name }}"><b>{{ m.name }}</b></a></td><td>{{ m.version }}</td><td><span class="pastille-type">{{ m.type }}</span></td><td>{% if m.job_name %}<a href="jobs/{{ m.job_name }}">{{ m.job_name }}</a>{% endif %}</td><td>{{ m.creation_context.created_at[:19].replace('T',' ') }} UTC</td></tr>{% endfor %}</table>
+{% else %}<div class="vide">Aucun modèle. Après un job : <code>amlocal ml model create -n detection-fraude --type mlflow_model --path azureml://jobs/NOM_DU_JOB/outputs/artifacts/model</code></div>{% endif %}
+{% endblock %}

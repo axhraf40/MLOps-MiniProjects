@@ -1,0 +1,27 @@
+﻿
+PS> amlocal group create -n rg-tp-mlops -l westeurope -o table
+Name         Location    Status
+-----------  ----------  ---------
+rg-tp-mlops  westeurope  Succeeded
+
+PS> amlocal ml workspace create -n mlw-tp -g rg-tp-mlops --query "{nom:name, etat:provisioning_state, mlflow:mlflow_tracking_uri}"
+amlocal : Création de l'espace de travail (stockage, registre et serveur MLflow)…
+At line:1 char:1
++ amlocal ml workspace create -n mlw-tp -g rg-tp-mlops --query "{nom:na ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Création de l'e...erveur MLflow)…:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+{
+  "nom": "mlw-tp",
+  "etat": "Succeeded",
+  "mlflow": "http://127.0.0.1:5100"
+}
+
+PS> amlocal ml compute create -n cluster-cpu --type AmlCompute --min-instances 0 --max-instances 2 --size Standard_DS3_v2 -w mlw-tp -g rg-tp-mlops -o table
+Name         Type        Size             Min  Max  Nodes  State
+-----------  ----------  ---------------  ---  ---  -----  ---------
+cluster-cpu  amlcompute  Standard_DS3_v2  0    2    0      Succeeded
+
+PS> amlocal configure --defaults workspace=mlw-tp group=rg-tp-mlops
+

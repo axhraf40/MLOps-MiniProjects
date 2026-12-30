@@ -1,0 +1,7 @@
+.venv/
+mlflow.db
+mlartifacts/
+mlruns/
+__pycache__/
+data/prepare/
+data/transactions_corrompu.csv

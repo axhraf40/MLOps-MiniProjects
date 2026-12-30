@@ -1,0 +1,34 @@
+{% extends 'base.html' %}{% set page = 'apercu' %}
+{% block titre %}{{ ws.nom }}{% endblock %}
+{% block contenu %}
+<div class="fil"><a href="/">{{ ws.groupe }}</a> › {{ ws.nom }}</div>
+<h1>{{ ws.nom }}</h1>
+{% set b = '/ws/' ~ ws.groupe ~ '/' ~ ws.nom ~ '/' %}
+<div class="cartes">
+  <a class="carte" href="{{ b }}donnees"><div class="v">{{ compte.donnees }}</div><div class="l">données</div></a>
+  <a class="carte" href="{{ b }}environnements"><div class="v">{{ compte.environnements }}</div><div class="l">environnements</div></a>
+  <a class="carte" href="{{ b }}calcul"><div class="v">{{ compte.calculs }}</div><div class="l">ressources de calcul</div></a>
+  <a class="carte" href="{{ b }}jobs"><div class="v">{{ compte.jobs }}</div><div class="l">jobs</div></a>
+  <a class="carte" href="{{ b }}modeles"><div class="v">{{ compte.modeles }}</div><div class="l">modèles enregistrés</div></a>
+  <a class="carte" href="{{ b }}endpoints"><div class="v">{{ compte.endpoints }}</div><div class="l">points de terminaison</div></a>
+</div>
+<div class="grille2">
+<div class="boite"><h3 style="margin-top:0">Propriétés</h3><dl class="props">
+<dt>Groupe de ressources</dt><dd>{{ ws.groupe }}</dd><dt>Région</dt><dd>{{ ws.region }}</dd>
+<dt>Créé le</dt><dd>{{ ws.cree|date }}</dd>
+<dt>URI de suivi MLflow</dt><dd><a class="mono" href="{{ mlflow }}" target="_blank">{{ mlflow }}</a></dd>
+<dt>Stockage</dt><dd class="mono">{{ ws.dossier }}</dd>
+<dt>Coût simulé cumulé</dt><dd><b>{{ cout_ws|usd }}</b> · {{ par_heure|usd }} par heure en ce moment</dd>
+</dl></div>
+<div class="boite"><h3 style="margin-top:0">Depuis un terminal</h3>
+<pre class="bloc">amlocal configure --defaults workspace={{ ws.nom }} group={{ ws.groupe }}
+amlocal ml job list -o table
+amlocal ml model list -o table
+amlocal ml online-endpoint list -o table</pre>
+<p class="note">Pour suivre MLflow depuis un script local : <code>MLFLOW_TRACKING_URI={{ mlflow }}</code></p></div>
+</div>
+<h2>Jobs récents</h2>
+{% if jobs %}<table class="liste"><tr><th>Nom</th><th>Statut</th><th>Expérience</th><th>Calcul</th><th>Soumis le</th></tr>
+{% for j in jobs %}<tr><td><a href="{{ b }}jobs/{{ j.nom }}">{{ j.nom }}</a></td><td><span class="statut {{ j.statut }}">{{ j.statut }}</span></td><td>{{ j.experience }}</td><td>{{ j.calcul }}</td><td>{{ j.cree|date }}</td></tr>{% endfor %}</table>
+{% else %}<div class="vide">Aucun job. <code>amlocal ml job create -f job.yml --stream</code></div>{% endif %}
+{% endblock %}

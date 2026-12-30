@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% set page = 'env' %}
+{% block titre %}Environnements{% endblock %}
+{% block contenu %}
+<div class="fil"><a href="/">{{ ws.groupe }}</a> › <a href="/ws/{{ ws.groupe }}/{{ ws.nom }}/">{{ ws.nom }}</a> › Environnements</div>
+<h1>Environnements</h1>
+<p class="note">Un environnement = une image de base + des dépendances figées (<code>conda.yml</code>). Équivalent managé de l'image Docker du TP 9. Création : <code>amlocal ml environment create -f env.yml</code></p>
+{% if envs %}<table class="liste"><tr><th>Nom</th><th>Dernière version</th><th>Image de base</th><th>Référence</th><th>Créé le</th></tr>
+{% for e in envs %}<tr><td><a href="environnements/{{ e.nom }}"><b>{{ e.nom }}</b></a></td><td>{{ e.version }}</td><td class="mono">{{ e.image }}</td><td class="mono">azureml:{{ e.nom }}:{{ e.version }}</td><td>{{ e.cree|date }}</td></tr>{% endfor %}</table>
+{% else %}<div class="vide">Aucun environnement.</div>{% endif %}
+{% endblock %}

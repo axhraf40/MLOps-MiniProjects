@@ -1,0 +1,10 @@
+api/.env
+db.sqlite3
+admin.env
+node_modules/
+.expo/
+dist/
+.dart_tool/
+build/
+__pycache__/
+.venv313/

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "amlocal"
+version = "1.0.0"
+description = "Studio ML local : plateforme MLOps managée simulée (TP 12 sans abonnement cloud)"
+requires-python = ">=3.10"
+dependencies = [
+  "flask>=3.0",
+  "mlflow>=3.15",
+  "scikit-learn>=1.4",
+  "pandas>=2.0",
+  "pyyaml>=6.0",
+  "jmespath>=1.0",
+  "requests>=2.31",
+  "packaging>=23",
+]
+
+[project.scripts]
+amlocal = "amlocal.cli:main"
+
+[tool.setuptools]
+packages = ["amlocal", "amlocal.templates", "amlocal.static"]
+
+[tool.setuptools.package-data]
+"amlocal.templates" = ["*.html"]
+"amlocal.static" = ["*"]

@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% set page = 'endpoints' %}
+{% block titre %}Points de terminaison{% endblock %}
+{% block contenu %}
+<div class="fil"><a href="/">{{ ws.groupe }}</a> › <a href="/ws/{{ ws.groupe }}/{{ ws.nom }}/">{{ ws.nom }}</a> › Points de terminaison</div>
+<h1>Points de terminaison en ligne</h1>
+<p class="note">Une adresse stable, protégée par une clé, derrière laquelle plusieurs déploiements (bleu, vert…) se partagent le trafic. <b>Chaque déploiement est facturé à l'heure tant qu'il existe, même sans requête.</b></p>
+<details class="formulaire"><summary>+ Nouveau point de terminaison</summary>
+<form class="ligne" method="post"><label>Nom (unique)<input name="nom" required placeholder="endpoint-fraude-tp"></label><button class="btn primaire">Créer</button>
+<span class="note">ou <code>amlocal ml online-endpoint create -f endpoint.yml</code></span></form></details>
+{% set couleurs = ['#2f6fde', '#22a861', '#c9821b', '#6b3fa0'] %}
+{% if eps %}<table class="liste"><tr><th>Nom</th><th>État</th><th>Déploiements</th><th>Répartition du trafic</th><th>Adresse d'appel</th></tr>
+{% for e in eps %}<tr><td><a href="endpoints/{{ e.nom }}"><b>{{ e.nom }}</b></a></td><td><span class="statut {{ e.etat }}">{{ e.etat }}</span></td>
+<td>{% for d in e.deps %}<span class="statut {{ d.etat }}">{{ d.nom }}</span>{{ ' · ' if not loop.last }}{% else %}<span class="note">aucun</span>{% endfor %}</td>
+<td><div class="trafic">{% for k, v in e.trafic_d.items() if v > 0 %}<span style="width:{{ v }}%;background:{{ couleurs[loop.index0 % 4] }}" title="{{ k }} {{ v }} %"></span>{% endfor %}</div>
+<div class="leg">{% for k, v in e.trafic_d.items() %}{{ k }} {{ v }} %{{ ' · ' if not loop.last }}{% endfor %}</div></td>
+<td class="mono">{{ URL }}/endpoints/{{ e.nom }}/score</td></tr>{% endfor %}</table>
+{% else %}<div class="vide">Aucun point de terminaison.</div>{% endif %}
+{% endblock %}

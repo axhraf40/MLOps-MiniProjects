@@ -1,0 +1,31 @@
+﻿
+PS> amlocal ml online-endpoint invoke -n endpoint-fraude-tp -r requete.json
+[1]
+
+PS> $CLE = amlocal ml online-endpoint get-credentials -n endpoint-fraude-tp -o tsv --query primaryKey; "cle : " + $CLE.Substring(0,6) + "... (masquée)"
+cle : HJeUIf... (masquée)
+
+PS> $URI = amlocal ml online-endpoint show -n endpoint-fraude-tp --query scoring_uri -o tsv; curl.exe -s -i -X POST $URI -H "Content-Type: application/json" -H "Authorization: Bearer $CLE" -d "@requete.json"
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.13.3
+Date: Thu, 24 Dec 2026 11:38:16 GMT
+azureml-model-deployment: bleu
+Content-Type: application/json
+Content-Length: 3
+Connection: close
+
+[1]
+
+PS> curl.exe -s -i -X POST $URI -H "Content-Type: application/json" -H "Authorization: Bearer mauvaise-cle" -d "@requete.json"
+HTTP/1.1 401 UNAUTHORIZED
+Server: Werkzeug/3.1.9 Python/3.13.3
+Date: Thu, 24 Dec 2026 11:38:16 GMT
+Content-Type: application/json
+Content-Length: 83
+Connection: close
+
+{"message": "Clé absente ou invalide : en-tête « Authorization: Bearer CLE »."}
+
+PS> Invoke-RestMethod -Method Post -Uri $URI -ContentType "application/json" -Headers @{Authorization="Bearer $CLE"} -Body '{"input_data":{"columns":["montant","anciennete","freq_24h","nuit"],"data":[[45.0,120,1,0]]}}' | ConvertTo-Json -Compress
+{"value":[0],"Count":1}
+

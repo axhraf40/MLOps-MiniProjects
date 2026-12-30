@@ -1,0 +1,16 @@
+﻿
+PS> amlocal ml online-endpoint update -n endpoint-fraude-tp --traffic 'bleu=100 vert=0' --query traffic
+{
+  "bleu": 100,
+  "vert": 0
+}
+
+PS> Compter 50
+bleu   50 réponses sur 50
+
+PS> amlocal ml online-deployment list --endpoint-name endpoint-fraude-tp -o table
+Name  Endpoint            Model                       Instances  State
+----  ------------------  --------------------------  ---------  ---------
+bleu  endpoint-fraude-tp  azureml:detection-fraude:1  1          Succeeded
+vert  endpoint-fraude-tp  azureml:detection-fraude:2  1          Succeeded
+

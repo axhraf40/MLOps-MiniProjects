@@ -1,0 +1,72 @@
+{% extends 'base.html' %}{% set page = 'jobs' %}
+{% block titre %}{{ j.nom }}{% endblock %}
+{% block contenu %}
+<div class="fil"><a href="/">{{ ws.groupe }}</a> › <a href="/ws/{{ ws.groupe }}/{{ ws.nom }}/">{{ ws.nom }}</a> › <a href="../jobs">Jobs</a> › {{ j.nom }}</div>
+<div class="barre"><h1 style="margin:0;flex:1">{{ j.nom }} <span class="statut {{ j.statut }}" id="statut">{{ j.statut }}</span></h1>
+{% if j.statut not in finaux %}<form method="post" action="{{ j.nom }}/annuler"><button class="btn danger">Annuler le job</button></form>{% endif %}
+{% if run %}<a class="btn" target="_blank" href="{{ mlflow }}/#/experiments/{{ run.experience_id }}/runs/{{ j.run_id }}">Ouvrir dans MLflow</a>{% endif %}</div>
+<div class="onglets">{% for k, l in [('apercu','Aperçu'),('metriques','Métriques'),('journaux','Journaux'),('sorties','Sorties et modèles'),('definition','Définition YAML')] %}<a href="?onglet={{ k }}" class="{{ 'actif' if onglet==k }}">{{ l }}</a>{% endfor %}</div>
+
+{% if onglet == 'apercu' %}
+{% if j.erreur and j.statut != 'Completed' %}<div class="flash erreur">{{ j.erreur }}</div>{% endif %}
+<div class="grille2">
+<div class="boite"><h3 style="margin-top:0">Propriétés</h3><dl class="props">
+<dt>Expérience</dt><dd>{{ j.experience }}</dd><dt>Calcul</dt><dd>{{ j.calcul }}</dd>
+<dt>Environnement</dt><dd class="mono">azureml:{{ j.environnement }}</dd><dt>Exécution</dt><dd>{{ j.execution }}</dd>
+<dt>Soumis le</dt><dd>{{ j.cree|date }}</dd><dt>Démarré le</dt><dd>{{ j.debut|date }}</dd><dt>Terminé le</dt><dd>{{ j.fin|date }}</dd>
+<dt>Durée totale</dt><dd>{{ ((j.fin or maintenant) - j.cree)|duree }}{% if j.debut %} (dont exécution {{ ((j.fin or maintenant) - j.debut)|duree }}){% endif %}</dd>
+<dt>Run MLflow</dt><dd class="mono">{{ j.run_id or '—' }}</dd></dl>
+<h3>Entrées</h3><dl class="props">{% for k, v in vue.inputs.items() %}<dt>{{ k }}</dt><dd class="mono">{{ v.path if v is mapping else v }}</dd>{% endfor %}</dl>
+<h3>Commande</h3><pre class="bloc">{{ j.commande }}</pre></div>
+<div class="boite"><h3 style="margin-top:0">Chronologie</h3>
+<table class="liste">{% for t, s, m in evenements %}<tr><td class="mono" style="width:80px">{{ t|heure }}</td><td style="width:110px"><span class="statut {{ s }} {{ 'fige' if not loop.last }}">{{ s }}</span></td><td>{{ m }}</td></tr>{% endfor %}</table>
+{% if run and run.metriques %}<h3>Métriques</h3><dl class="props">{% for k, v in run.metriques|dictsort if not k.startswith('training_') %}<dt>{{ k }}</dt><dd><b>{{ '%.4f'|format(v) }}</b></dd>{% endfor %}</dl>{% endif %}
+</div></div>
+{% if j.statut not in finaux %}<meta http-equiv="refresh" content="3">{% endif %}
+
+{% elif onglet == 'metriques' %}
+{% if not run %}<div class="vide">Pas encore de run MLflow pour ce job.</div>{% else %}
+<div class="grille2"><div class="boite"><h3 style="margin-top:0">Métriques</h3>
+<table class="liste"><tr><th>Nom</th><th class="chiffre">Valeur</th></tr>{% for k, v in run.metriques|dictsort %}<tr><td>{{ k }}</td><td class="chiffre">{{ '%.4f'|format(v) }}</td></tr>{% else %}<tr><td colspan="2" class="note">Aucune métrique journalisée.</td></tr>{% endfor %}</table></div>
+<div class="boite"><h3 style="margin-top:0">Paramètres</h3>
+<table class="liste"><tr><th>Nom</th><th>Valeur</th></tr>{% for k, v in run.parametres|dictsort %}<tr><td>{{ k }}</td><td class="mono">{{ v }}</td></tr>{% else %}<tr><td colspan="2" class="note">Aucun paramètre.</td></tr>{% endfor %}</table></div></div>
+{% for k, g in graphes.items() %}<div class="boite"><h3 style="margin-top:0">{{ k }} (par étape)</h3>{{ g|safe }}</div>{% endfor %}
+{% endif %}
+
+{% elif onglet == 'journaux' %}
+<p class="note">user_logs/std_log.txt {% if j.statut not in finaux %}— mise à jour automatique{% endif %}</p>
+<pre class="journal" id="journal">{{ journal }}</pre>
+{% if j.statut not in finaux %}<script>
+let pos = {{ journal|length }}; const api = '/api/groupes/{{ ws.groupe }}/workspaces/{{ ws.nom }}/jobs/{{ j.nom }}/journal';
+let octets = null;
+async function suivre(){
+  const r = await fetch(api + '?depuis=' + (octets ?? 0)); const d = await r.json();
+  const pre = document.getElementById('journal');
+  if (octets === null) { pre.textContent = d.texte; } else if (d.texte) { pre.textContent += d.texte; }
+  octets = d.position; pre.scrollTop = pre.scrollHeight;
+  document.getElementById('statut').textContent = d.statut; document.getElementById('statut').className = 'statut ' + d.statut;
+  if (!['Completed','Failed','Canceled'].includes(d.statut)) setTimeout(suivre, 1200);
+}
+suivre();
+</script>{% endif %}
+
+{% elif onglet == 'sorties' %}
+{% if not run %}<div class="vide">Pas encore de sorties.</div>{% else %}
+<div class="grille2"><div class="boite"><h3 style="margin-top:0">Modèles journalisés par le job</h3>
+{% if run.modeles %}<table class="liste"><tr><th>Nom</th><th>Chemin à utiliser pour l'enregistrer</th></tr>
+{% for m in run.modeles %}<tr><td><b>{{ m.nom }}</b><div class="note mono">{{ m.id }}</div></td><td class="mono">azureml://jobs/{{ j.nom }}/outputs/artifacts/{{ m.nom }}</td></tr>{% endfor %}</table>
+{% if j.statut == 'Completed' %}<h3>Enregistrer au registre</h3>
+<form class="ligne" method="post" action="{{ j.nom }}/enregistrer">
+<label>Nom du modèle<input name="nom" required placeholder="detection-fraude"></label>
+<label>Modèle du job<select name="modele">{% for n in run.modeles|map(attribute='nom')|unique %}<option>{{ n }}</option>{% endfor %}</select></label>
+<button class="btn primaire">Enregistrer</button></form>
+<p class="note">Équivalent : <code>amlocal ml model create -n NOM --type mlflow_model --path azureml://jobs/{{ j.nom }}/outputs/artifacts/model</code></p>{% endif %}
+{% else %}<div class="note">Aucun modèle MLflow journalisé (le script doit appeler <code>mlflow.sklearn.log_model(..., name='model')</code>).</div>{% endif %}</div>
+<div class="boite"><h3 style="margin-top:0">Artefacts du run</h3>
+{% if run.artefacts %}<table class="liste">{% for p, d, t in run.artefacts %}<tr><td class="mono">{{ '📁 ' if d }}{{ p }}</td><td class="chiffre note">{{ t or '' }}</td></tr>{% endfor %}</table>
+{% else %}<div class="note">Aucun artefact.</div>{% endif %}</div></div>{% endif %}
+
+{% elif onglet == 'definition' %}
+<pre class="bloc">{{ yaml_job }}</pre>
+{% endif %}
+{% endblock %}

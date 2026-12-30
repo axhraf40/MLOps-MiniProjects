@@ -1,0 +1,12 @@
+﻿
+PS> amlocal ml online-endpoint delete -n endpoint-fraude-tp --yes
+
+PS> amlocal group delete -n rg-tp-mlops --yes --no-wait
+
+PS> Start-Sleep 5; amlocal group list -o table
+
+PS> amlocal costs -o table
+Credit_initial  Credit_restant  Devise        Par_heure  Par_jour_projete  Par_mois_projete  Total
+--------------  --------------  ------------  ---------  ----------------  ----------------  ------
+100.0           99.8706         USD (simulé)  0          0                 0                 0.1294
+

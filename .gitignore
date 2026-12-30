@@ -1,0 +1,33 @@
+# Environnements et caches
+.venv/
+.venv*/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.expo/
+build/
+dist/
+*.egg-info/
+
+# Bases et artefacts lourds régénérables
+mlflow.db
+mlartifacts/
+mlruns/
+.dvc/cache/
+.dvc/tmp/
+db.sqlite3
+*.log
+
+# Secrets : ne jamais versionner
+.env
+*.env
+admin.env
+*.key
+*.pem
+*.pfx
+certs/
+
+# Fichiers temporaires
+~$*
+*.swp*

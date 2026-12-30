@@ -1,0 +1,6 @@
+name: projet-medicaments
+entry_points:
+  main:
+    parameters:
+      algo: {type: string, default: params}
+    command: 'python pipeline.py {algo}'

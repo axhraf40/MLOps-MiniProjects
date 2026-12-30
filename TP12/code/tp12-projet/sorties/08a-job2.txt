@@ -1,0 +1,20 @@
+﻿
+PS> amlocal ml job create -f job.yml --set inputs.max_depth=8 --stream | Select-String "RunId|Queued|Starting|Preparing|Running|Completed|F1 ="
+
+RunId: serein_atlas_999t7uod
+[11:38:17] Queued — job accepté, en attente d'un nœud de « cluster-cpu »
+[11:38:18] Preparing — nœud 1 attribué ; préparation de l'environnement
+[11:38:21] Running — exécution de la commande
+F1 = 0.8594
+[11:38:53] Completed — terminé
+[plateforme] statut final : Completed
+RunId: serein_atlas_999t7uod
+
+
+
+PS> amlocal ml job list -o table
+Name                    Status     Experiment             Compute              Created
+----------------------  ---------  ---------------------  -------------------  --------------------------------
+serein_atlas_999t7uod   Completed  tp12-detection-fraude  azureml:cluster-cpu  2026-12-24T11:38:17.246817+00:00
+discret_oasis_ozyxt28r  Completed  tp12-detection-fraude  azureml:cluster-cpu  2026-12-24T11:36:47.434228+00:00
+

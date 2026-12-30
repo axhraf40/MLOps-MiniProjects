@@ -1,0 +1,18 @@
+﻿
+PS> amlocal ml online-deployment get-logs -n bleu --endpoint endpoint-fraude-tp --lines 10
+INFO:     127.0.0.1:65175 - "POST /invocations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65177 - "POST /invocations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65179 - "POST /invocations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65181 - "POST /invocations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "POST /invocations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65185 - "POST /invocations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65187 - "POST /invocations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65189 - "POST /invocations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65191 - "POST /invocations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65193 - "POST /invocations HTTP/1.1" 200 OK
+
+PS> amlocal costs -o table
+Credit_initial  Credit_restant  Devise        Par_heure  Par_jour_projete  Par_mois_projete  Total
+--------------  --------------  ------------  ---------  ----------------  ----------------  ------
+100.0           99.9754         USD (simulé)  0.823      19.752            600.79            0.0246
+

@@ -1,0 +1,32 @@
+{
+ "dataframe_split": {
+  "columns": [
+   "ppv",
+   "ph",
+   "prix_br",
+   "taux_remb",
+   "dosage",
+   "dosage_manquant",
+   "ph_nul",
+   "ratio_ph_ppv",
+   "log_ppv",
+   "nb_noms_dci",
+   "rang_prix_dci"
+  ],
+  "data": [
+   [
+    31.9,
+    19.9,
+    31.9,
+    0.7,
+    1.0,
+    0.0,
+    0.0,
+    0.6238244514106583,
+    3.493472657771326,
+    11.0,
+    "beaucoup"
+   ]
+  ]
+ }
+}

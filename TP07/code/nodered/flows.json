@@ -1,0 +1,287 @@
+﻿{
+    "value":  [
+                  {
+                      "id":  "tab_reentrainer",
+                      "type":  "tab",
+                      "label":  "Réentraîner d\u0027un clic"
+                  },
+                  {
+                      "id":  "inj1",
+                      "type":  "inject",
+                      "z":  "tab_reentrainer",
+                      "name":  "Lancer le réentraînement",
+                      "props":  [
+                                    {
+                                        "p":  "payload"
+                                    }
+                                ],
+                      "repeat":  "",
+                      "once":  false,
+                      "payload":  "{}",
+                      "payloadType":  "json",
+                      "x":  170,
+                      "y":  100,
+                      "wires":  [
+                                    [
+                                        "http1"
+                                    ]
+                                ]
+                  },
+                  {
+                      "id":  "http1",
+                      "type":  "http request",
+                      "z":  "tab_reentrainer",
+                      "name":  "Prefect : créer une exécution",
+                      "method":  "POST",
+                      "ret":  "obj",
+                      "url":  "http://127.0.0.1:4200/api/deployments/73771841-b774-467b-82d7-927549b822f3/create_flow_run",
+                      "x":  420,
+                      "y":  100,
+                      "wires":  [
+                                    [
+                                        "chg1"
+                                    ]
+                                ]
+                  },
+                  {
+                      "id":  "chg1",
+                      "type":  "change",
+                      "z":  "tab_reentrainer",
+                      "name":  "Résumé",
+                      "rules":  [
+                                    {
+                                        "t":  "set",
+                                        "p":  "payload",
+                                        "pt":  "msg",
+                                        "to":  "\u0027Exécution \u0027 \u0026 payload.name \u0026 \u0027 créée, état : \u0027 \u0026 payload.state.name",
+                                        "tot":  "jsonata"
+                                    }
+                                ],
+                      "x":  630,
+                      "y":  100,
+                      "wires":  [
+                                    [
+                                        "dbg1"
+                                    ]
+                                ]
+                  },
+                  {
+                      "id":  "dbg1",
+                      "type":  "debug",
+                      "z":  "tab_reentrainer",
+                      "name":  "Réponse de Prefect",
+                      "active":  true,
+                      "tosidebar":  true,
+                      "complete":  "payload",
+                      "statusVal":  "payload",
+                      "statusType":  "auto",
+                      "x":  820,
+                      "y":  100,
+                      "wires":  [
+
+                                ]
+                  },
+                  {
+                      "id":  "tab_surveiller",
+                      "type":  "tab",
+                      "label":  "Surveiller le modèle"
+                  },
+                  {
+                      "id":  "inj2",
+                      "type":  "inject",
+                      "z":  "tab_surveiller",
+                      "name":  "Toutes les 10 s",
+                      "props":  [
+                                    {
+                                        "p":  "payload"
+                                    }
+                                ],
+                      "repeat":  "10",
+                      "once":  true,
+                      "onceDelay":  "1",
+                      "payload":  "{\"dataframe_records\":[{\"montant\":8500.0,\"anciennete\":3,\"freq_24h\":9,\"nuit\":1}]}",
+                      "payloadType":  "json",
+                      "x":  140,
+                      "y":  100,
+                      "wires":  [
+                                    [
+                                        "http2"
+                                    ]
+                                ]
+                  },
+                  {
+                      "id":  "http2",
+                      "type":  "http request",
+                      "z":  "tab_surveiller",
+                      "name":  "Modèle : /invocations",
+                      "method":  "POST",
+                      "ret":  "obj",
+                      "url":  "http://127.0.0.1:8101/invocations",
+                      "x":  350,
+                      "y":  100,
+                      "wires":  [
+                                    [
+                                        "sw2"
+                                    ]
+                                ]
+                  },
+                  {
+                      "id":  "sw2",
+                      "type":  "switch",
+                      "z":  "tab_surveiller",
+                      "name":  "Fraude prédite ?",
+                      "property":  "payload.predictions[0]",
+                      "propertyType":  "msg",
+                      "rules":  [
+                                    {
+                                        "t":  "eq",
+                                        "v":  "1",
+                                        "vt":  "num"
+                                    },
+                                    {
+                                        "t":  "eq",
+                                        "v":  "0",
+                                        "vt":  "num"
+                                    }
+                                ],
+                      "checkall":  "true",
+                      "outputs":  2,
+                      "x":  560,
+                      "y":  100,
+                      "wires":  [
+                                    [
+                                        "chg2"
+                                    ],
+                                    [
+                                        "dbgok"
+                                    ]
+                                ]
+                  },
+                  {
+                      "id":  "chg2",
+                      "type":  "change",
+                      "z":  "tab_surveiller",
+                      "name":  "Message d\u0027alerte",
+                      "rules":  [
+                                    {
+                                        "t":  "set",
+                                        "p":  "payload",
+                                        "pt":  "msg",
+                                        "to":  "Transaction suspecte : 8500 MAD la nuit",
+                                        "tot":  "str"
+                                    }
+                                ],
+                      "x":  770,
+                      "y":  80,
+                      "wires":  [
+                                    [
+                                        "dbgfr"
+                                    ]
+                                ]
+                  },
+                  {
+                      "id":  "dbgfr",
+                      "type":  "debug",
+                      "z":  "tab_surveiller",
+                      "name":  "Alerte fraude",
+                      "active":  true,
+                      "tosidebar":  true,
+                      "complete":  "payload",
+                      "statusVal":  "payload",
+                      "statusType":  "auto",
+                      "x":  970,
+                      "y":  80,
+                      "wires":  [
+
+                                ]
+                  },
+                  {
+                      "id":  "dbgok",
+                      "type":  "debug",
+                      "z":  "tab_surveiller",
+                      "name":  "Transaction normale",
+                      "active":  true,
+                      "tosidebar":  true,
+                      "complete":  "payload",
+                      "x":  780,
+                      "y":  140,
+                      "wires":  [
+
+                                ]
+                  },
+                  {
+                      "id":  "catch2",
+                      "type":  "catch",
+                      "z":  "tab_surveiller",
+                      "name":  "Erreur d\u0027appel",
+                      "scope":  [
+                                    "http2"
+                                ],
+                      "uncaught":  false,
+                      "x":  140,
+                      "y":  240,
+                      "wires":  [
+                                    [
+                                        "chg3"
+                                    ]
+                                ]
+                  },
+                  {
+                      "id":  "chg3",
+                      "type":  "change",
+                      "z":  "tab_surveiller",
+                      "name":  "Horodater l\u0027incident",
+                      "rules":  [
+                                    {
+                                        "t":  "set",
+                                        "p":  "payload",
+                                        "pt":  "msg",
+                                        "to":  "$now() \u0026 \u0027 ALERTE service du modele indisponible : \u0027 \u0026 error.message",
+                                        "tot":  "jsonata"
+                                    }
+                                ],
+                      "x":  360,
+                      "y":  240,
+                      "wires":  [
+                                    [
+                                        "dbgsvc",
+                                        "file2"
+                                    ]
+                                ]
+                  },
+                  {
+                      "id":  "dbgsvc",
+                      "type":  "debug",
+                      "z":  "tab_surveiller",
+                      "name":  "Alerte service",
+                      "active":  true,
+                      "tosidebar":  true,
+                      "complete":  "payload",
+                      "statusVal":  "payload",
+                      "statusType":  "auto",
+                      "x":  590,
+                      "y":  220,
+                      "wires":  [
+
+                                ]
+                  },
+                  {
+                      "id":  "file2",
+                      "type":  "file",
+                      "z":  "tab_surveiller",
+                      "name":  "reports/alertes.log",
+                      "filename":  "C:\\mlops\\tp-mlops\\reports\\alertes.log",
+                      "filenameType":  "str",
+                      "appendNewline":  true,
+                      "createDir":  true,
+                      "overwriteFile":  "false",
+                      "encoding":  "none",
+                      "x":  600,
+                      "y":  280,
+                      "wires":  [
+
+                                ]
+                  }
+              ],
+    "Count":  16
+}

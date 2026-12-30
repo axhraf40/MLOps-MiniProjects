@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% set page = 'donnees' %}
+{% block titre %}{{ d.nom }}{% endblock %}
+{% block contenu %}
+<div class="fil"><a href="/">{{ ws.groupe }}</a> › <a href="/ws/{{ ws.groupe }}/{{ ws.nom }}/">{{ ws.nom }}</a> › <a href="../donnees">Données</a> › {{ d.nom }}</div>
+<h1>{{ d.nom }} <span class="pastille-type">version {{ d.version }}</span></h1>
+<div class="barre">{% for v in versions %}<a class="btn petit {{ 'primaire' if v.version == d.version }}" href="?version={{ v.version }}">v{{ v.version }}</a>{% endfor %}</div>
+<div class="boite"><dl class="props">
+<dt>Type</dt><dd>{{ d.type }}</dd><dt>Référence</dt><dd class="mono">azureml:{{ d.nom }}:{{ d.version }}</dd>
+<dt>Chemin dans le stockage</dt><dd class="mono">{{ ref.path }}</dd><dt>Copie locale</dt><dd class="mono">{{ d.chemin }}</dd>
+<dt>Source</dt><dd class="mono">{{ d.source }}</dd>
+{% if taille is not none %}<dt>Taille</dt><dd>{{ '{:,}'.format(taille).replace(',', ' ') }} octets{% if nb is not none %} · {{ nb }} lignes de données{% endif %}</dd>{% endif %}
+<dt>Description</dt><dd>{{ d.description or '—' }}</dd><dt>Créé le</dt><dd>{{ d.cree|date }}</dd></dl></div>
+{% if apercu %}<h2>Aperçu (15 premières lignes)</h2>
+<div style="overflow:auto"><table class="liste"><tr>{% for c in apercu[0] %}<th>{{ c }}</th>{% endfor %}</tr>
+{% for l in apercu[1:] %}<tr>{% for c in l %}<td class="mono">{{ c }}</td>{% endfor %}</tr>{% endfor %}</table></div>{% endif %}
+{% endblock %}
